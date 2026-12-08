@@ -1,0 +1,166 @@
+// Esquema inicial: seguridad, estructura de cuentas y auditoría.
+// Los movimientos, cheques, compromisos y extractos se agregan en sus fases.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────── Usuarios y seguridad ─────────────
+
+enum Rol {
+  TESORERO
+  VALIDADOR
+  ADMINISTRADOR
+}
+
+model Usuario {
+  id            Int       @id @default(autoincrement())
+  email         String    @unique
+  nombre        String
+  passwordHash  String    @map("password_hash")
+  rol           Rol
+  activo        Boolean   @default(true)
+  veTablero     Boolean   @default(false) @map("ve_tablero")
+  ultimoAcceso  DateTime? @map("ultimo_acceso")
+  creadoEn      DateTime  @default(now()) @map("creado_en")
+  actualizadoEn DateTime  @updatedAt @map("actualizado_en")
+
+  sesiones      Sesion[]
+  resetTokens   PasswordResetToken[]
+  accesos       UsuarioAcceso[]
+  auditoria     AuditLog[]
+
+  @@map("usuarios")
+}
+
+model Sesion {
+  id        String   @id // hash SHA-256 del token de la cookie
+  usuarioId Int      @map("usuario_id")
+  expiraEn  DateTime @map("expira_en")
+  creadoEn  DateTime @default(now()) @map("creado_en")
+  ip        String?
+  userAgent String?  @map("user_agent")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("sesiones")
+}
+
+model PasswordResetToken {
+  id        String    @id // hash SHA-256 del token enviado por email
+  usuarioId Int       @map("usuario_id")
+  expiraEn  DateTime  @map("expira_en")
+  usadoEn   DateTime? @map("usado_en")
+  creadoEn  DateTime  @default(now()) @map("creado_en")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("password_reset_tokens")
+}
+
+// Acceso granular: sociedad → cuenta bancaria → moneda.
+// El Administrador no usa esta tabla (ve todo).
+model UsuarioAcceso {
+  usuarioId     Int @map("usuario_id")
+  cuentaMonedaId Int @map("cuenta_moneda_id")
+
+  usuario      Usuario      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  cuentaMoneda CuentaMoneda @relation(fields: [cuentaMonedaId], references: [id], onDelete: Cascade)
+
+  @@id([usuarioId, cuentaMonedaId])
+  @@map("usuario_accesos")
+}
+
+// ───────────── Estructura ─────────────
+
+enum Moneda {
+  ARS
+  USD
+}
+
+model Sociedad {
+  id            Int      @id @default(autoincrement())
+  nombre        String   @unique
+  cuit          String?  @unique
+  activa        Boolean  @default(true)
+  creadoEn      DateTime @default(now()) @map("creado_en")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  cuentasBancarias CuentaBancaria[]
+
+  @@map("sociedades")
+}
+
+model CuentaBancaria {
+  id            Int      @id @default(autoincrement())
+  sociedadId    Int      @map("sociedad_id")
+  banco         String
+  numero        String
+  cbu           String?
+  alias         String?
+  activa        Boolean  @default(true)
+  creadoEn      DateTime @default(now()) @map("creado_en")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  sociedad Sociedad       @relation(fields: [sociedadId], references: [id])
+  monedas  CuentaMoneda[]
+
+  @@unique([banco, numero])
+  @@index([sociedadId])
+  @@map("cuentas_bancarias")
+}
+
+// Cada cuenta bancaria tiene una o dos: pesos y/o dólares.
+// Es la unidad sobre la que se registran movimientos y se dan permisos.
+model CuentaMoneda {
+  id               Int      @id @default(autoincrement())
+  cuentaBancariaId Int      @map("cuenta_bancaria_id")
+  moneda           Moneda
+  saldoInicial     Decimal  @default(0) @map("saldo_inicial") @db.Decimal(18, 2)
+  fechaSaldoInicial DateTime @default(now()) @map("fecha_saldo_inicial") @db.Date
+  activa           Boolean  @default(true)
+
+  cuentaBancaria CuentaBancaria  @relation(fields: [cuentaBancariaId], references: [id])
+  accesos        UsuarioAcceso[]
+
+  @@unique([cuentaBancariaId, moneda])
+  @@map("cuentas_moneda")
+}
+
+model CuentaContable {
+  id            Int      @id @default(autoincrement())
+  codigo        String   @unique
+  descripcion   String
+  activa        Boolean  @default(true)
+  creadoEn      DateTime @default(now()) @map("creado_en")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  @@map("cuentas_contables")
+}
+
+// ───────────── Auditoría ─────────────
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  usuarioId Int?     @map("usuario_id") // null = sistema / login fallido
+  accion    String   // p.ej. "login", "usuario.crear", "movimiento.aprobar"
+  entidad   String?
+  entidadId String?  @map("entidad_id")
+  detalle   Json?
+  ip        String?
+  fecha     DateTime @default(now())
+
+  usuario Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+
+  @@index([usuarioId, fecha])
+  @@index([entidad, entidadId])
+  @@index([fecha])
+  @@map("audit_log")
+}
