@@ -8,6 +8,7 @@ import { Selector } from "@/components/selector";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { FormState } from "@/lib/forms";
 
@@ -150,9 +151,10 @@ export function PasswordInput({ className, ...props }: React.ComponentProps<"inp
         className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-lg text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
         aria-pressed={visible}
-        title={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
       >
-        {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+        <Tooltip texto={visible ? "Ocultar contraseña" : "Mostrar contraseña"} tactil={false} className="flex size-full items-center justify-center">
+          {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+        </Tooltip>
       </button>
     </div>
   );

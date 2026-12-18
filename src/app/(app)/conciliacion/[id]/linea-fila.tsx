@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { FechaInput } from "@/components/fecha-input";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
 import { Selector } from "@/components/selector";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { initialFormState, type FormState } from "@/lib/forms";
 import { MEDIO_LABEL, MEDIOS_SIN_COMPROBANTE, type MedioPago } from "@/lib/movimientos/labels";
@@ -119,9 +120,9 @@ export function LineaFila({
             <span className="text-xs text-muted-foreground tabular-nums">{l.orden}</span>
             <span className="font-medium">{l.concepto}</span>
             {l.estadoImport && (
-              <span title={l.estadoImport.motivo} className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", ESTADO_IMPORT[l.estadoImport.tipo].cls)}>
+              <Tooltip texto={l.estadoImport.motivo} className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", ESTADO_IMPORT[l.estadoImport.tipo].cls)}>
                 {ESTADO_IMPORT[l.estadoImport.tipo].label}
-              </span>
+              </Tooltip>
             )}
             {l.editada && <span className="text-xs text-amber-700 dark:text-amber-400">(corregida)</span>}
           </p>
@@ -242,10 +243,10 @@ export function LineaFila({
                   <ActionForm key={c.id} action={accionLinea} className="flex items-center justify-end gap-2 text-xs">
                     {ocultos}
                     <input type="hidden" name="movimientoId" value={c.id} />
-                    <span className="min-w-0 flex-1 truncate text-right text-muted-foreground" title={c.motivo}>
+                    <Tooltip texto={c.motivo} enfocable className="min-w-0 flex-1 truncate text-right text-muted-foreground">
                       #{c.id} {c.detalle} · {c.fecha}
                       {c.estado === "PENDIENTE" && " · en control"}
-                    </span>
+                    </Tooltip>
                     <SubmitButton name="op" value="vincular" pendingText="…" className="h-7 px-2 text-xs">Vincular</SubmitButton>
                   </ActionForm>
                 ))}
@@ -353,9 +354,9 @@ export function LineaFila({
 
 function CuotaTexto({ q }: { q: CuotaVista }) {
   return (
-    <span className="min-w-0 flex-1 truncate text-right text-muted-foreground" title={`${q.texto} · vence ${q.fecha} · ${q.importe}`}>
+    <Tooltip texto={`${q.texto} · vence ${q.fecha} · ${q.importe}`} className="min-w-0 flex-1 truncate text-right text-muted-foreground">
       <Link href={`/compromisos/${q.compromisoId}`} className="underline-offset-4 hover:underline">{q.texto}</Link> · {q.fecha}
       {!q.exacto && <span className="text-amber-700 dark:text-amber-400"> · proyectada {q.importe}</span>}
-    </span>
+    </Tooltip>
   );
 }

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { Selector } from "@/components/selector";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tooltip } from "@/components/ui/tooltip";
 import { requirePermiso } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { fmtFechaHora } from "@/lib/format";
@@ -149,7 +150,7 @@ export default async function AuditoriaPage({ searchParams }: PageProps<"/audito
                   <TableCell className="whitespace-nowrap">{r.usuario?.nombre ?? <span className="text-muted-foreground">—</span>}</TableCell>
                   <TableCell className="max-w-md whitespace-normal">
                     <div className="text-sm">{titulo}</div>
-                    {extra && <div className="line-clamp-2 text-xs text-muted-foreground" title={extra}>{extra}</div>}
+                    {extra && <Tooltip texto={extra} soloSiCorta className="line-clamp-2 text-xs text-muted-foreground">{extra}</Tooltip>}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-xs">
                     {ref ? href ? <Link href={href} className="underline-offset-4 hover:underline">{ref}</Link> : ref : "—"}

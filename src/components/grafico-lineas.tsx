@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 /*
@@ -206,8 +207,11 @@ export function GraficoLineas({ titulo, monedaSerie, dias, series }: { titulo: s
         )}
       </div>
 
-      <details className="text-sm">
-        <summary className="text-xs text-muted-foreground">Ver datos en tabla</summary>
+      <details className="group text-sm">
+        <summary className="flex w-fit list-none items-center gap-1 text-xs text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+          <ChevronDown className="size-3.5 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+          Ver datos en tabla
+        </summary>
         <div className="mt-2 max-h-72 overflow-auto rounded-lg border">
           <table className="w-full text-xs">
             <thead className="sticky top-0 bg-muted">

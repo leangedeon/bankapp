@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { ArchivoPdf } from "@/components/archivo-input";
 import { ActionForm, FormMessage, SelectField, SubmitButton } from "@/components/form";
 import { Label } from "@/components/ui/label";
 import { initialFormState } from "@/lib/forms";
@@ -17,17 +18,10 @@ export function ImportarForm({ cuentas }: { cuentas: { id: number; label: string
         </p>
       </div>
       <FormMessage state={state} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4">
         <div className="grid gap-1.5">
           <Label htmlFor="archivo">Archivo PDF</Label>
-          <input
-            id="archivo"
-            name="archivo"
-            type="file"
-            accept="application/pdf,.pdf"
-            required
-            className="text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:py-1 file:text-sm hover:file:bg-muted"
-          />
+          <ArchivoPdf id="archivo" name="archivo" required maxMB={15} />
         </div>
         <SelectField
           label="Cuenta" name="cuentaBancariaId" defaultValue="" state={state}

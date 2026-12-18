@@ -21,6 +21,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { NavItem } from "@/lib/nav";
 
@@ -59,11 +60,11 @@ export function SidebarNav({ grupos }: { grupos: { titulo: string; items: NavIte
             );
             if (item.fase) {
               return (
-                <span key={item.href} className={cn(clases, "cursor-default opacity-45 hover:bg-transparent")} title={`Disponible en la fase ${item.fase}`}>
+                <Tooltip key={item.href} texto={`Disponible en la fase ${item.fase}`} className={cn(clases, "cursor-default opacity-45 hover:bg-transparent")}>
                   <Icon className="size-4" />
                   <span className="flex-1">{item.label}</span>
                   <span className="text-[10px]">F{item.fase}</span>
-                </span>
+                </Tooltip>
               );
             }
             return (

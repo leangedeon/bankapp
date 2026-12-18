@@ -6,6 +6,7 @@ import { CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
+import { Tooltip } from "@/components/ui/tooltip";
 import { acomodarTexto, isoATexto, textoAISO } from "@/lib/fechas";
 import { hoyISO } from "@/lib/movimientos/labels";
 import { cn } from "@/lib/utils";
@@ -122,36 +123,37 @@ export function FechaInput({
   return (
     <Popover.Root open={abierto} onOpenChange={setAbierto}>
       <div className={cn("relative w-full", chico ? "min-w-28" : "min-w-36", className)}>
-        <Input
-          ref={campo}
-          id={id}
-          value={texto}
-          onChange={(e) => {
-            const t = acomodarTexto(e.currentTarget.value, texto);
-            setSalio(false);
-            cambiar(t, textoAISO(t));
-          }}
-          onBlur={() => {
-            completar();
-            setSalio(true);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") completar();
-            if (e.key === "ArrowDown") {
-              e.preventDefault();
-              setAbierto(true);
-            }
-          }}
-          required={required}
-          data-mensaje="Ingresá una fecha."
-          placeholder="dd/mm/aaaa"
-          inputMode="numeric"
-          autoComplete="off"
-          aria-label={ariaLabel}
-          aria-invalid={ariaInvalid || (salio && !!error) || undefined}
-          title={(salio && error) || undefined}
-          className={cn("tabular-nums", chico ? "h-7 rounded-md px-2 pr-7 text-xs md:text-xs" : "pr-8")}
-        />
+        <Tooltip texto={error} disabled={!salio || !error} className="block">
+          <Input
+            ref={campo}
+            id={id}
+            value={texto}
+            onChange={(e) => {
+              const t = acomodarTexto(e.currentTarget.value, texto);
+              setSalio(false);
+              cambiar(t, textoAISO(t));
+            }}
+            onBlur={() => {
+              completar();
+              setSalio(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") completar();
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setAbierto(true);
+              }
+            }}
+            required={required}
+            data-mensaje="Ingresá una fecha."
+            placeholder="dd/mm/aaaa"
+            inputMode="numeric"
+            autoComplete="off"
+            aria-label={ariaLabel}
+            aria-invalid={ariaInvalid || (salio && !!error) || undefined}
+            className={cn("tabular-nums", chico ? "h-7 rounded-md px-2 pr-7 text-xs md:text-xs" : "pr-8")}
+          />
+        </Tooltip>
         <input type="hidden" name={name} value={iso} />
         <Popover.Trigger
           aria-label="Abrir calendario"

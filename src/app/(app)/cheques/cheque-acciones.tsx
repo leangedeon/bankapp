@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { FechaInput } from "@/components/fecha-input";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
+import { TextoSugerencias } from "@/components/texto-sugerencias";
 import { Button } from "@/components/ui/button";
 import { initialFormState } from "@/lib/forms";
 import { hoyISO } from "@/lib/movimientos/labels";
@@ -57,12 +58,15 @@ export function ChequeAcciones({
           </label>
           <label className="grid gap-0.5 text-xs">
             Motivo
-            <input name="motivo" list={`motivos-${id}`} required maxLength={300} autoFocus placeholder="Ej.: Sin fondos suficientes" className={inputCls} />
-            <datalist id={`motivos-${id}`}>
-              {MOTIVOS.map((m) => (
-                <option key={m} value={m} />
-              ))}
-            </datalist>
+            <TextoSugerencias
+              name="motivo"
+              sugerencias={MOTIVOS}
+              required
+              maxLength={300}
+              autoFocus
+              placeholder="Ej.: Sin fondos suficientes"
+              className={inputCls}
+            />
           </label>
           <div className="flex gap-1.5">
             <SubmitButton name="op" value="rechazar" variant="destructive" pendingText="…" className="h-7 px-2 text-xs">

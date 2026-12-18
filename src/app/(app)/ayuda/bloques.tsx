@@ -33,7 +33,7 @@ function Captura({ img, visibles }: { img: Imagen; visibles: Set<string> }) {
   return (
     <figure className="grid gap-3">
       {t && (
-        <a href={src} target="_blank" rel="noopener" title="Ver la imagen más grande" className="justify-self-start">
+        <a href={src} target="_blank" rel="noopener" aria-label={`${img.alt}. Ver la imagen más grande`} className="cursor-zoom-in justify-self-start">
           <Image
             src={src}
             alt={img.alt}

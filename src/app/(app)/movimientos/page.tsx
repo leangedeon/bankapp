@@ -9,6 +9,7 @@ import { EstadoBadge, Importe } from "@/components/movimientos";
 import { buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tooltip } from "@/components/ui/tooltip";
 import { requirePermiso } from "@/lib/auth/guards";
 import { opcionesCuentas } from "@/lib/access";
 import { db } from "@/lib/db";
@@ -230,8 +231,8 @@ export default async function MovimientosPage({ searchParams }: PageProps<"/movi
                       </div>
                     )}
                   </TableCell>
-                  <TableCell className="hidden max-w-44 text-xs 2xl:table-cell" title={`${m.cuentaContable.codigo} · ${m.cuentaContable.descripcion}`}>
-                    <span className="line-clamp-2">{m.cuentaContable.descripcion}</span>
+                  <TableCell className="hidden max-w-44 text-xs 2xl:table-cell">
+                    <Tooltip texto={`${m.cuentaContable.codigo} · ${m.cuentaContable.descripcion}`} className="line-clamp-2">{m.cuentaContable.descripcion}</Tooltip>
                   </TableCell>
                   <TableCell className="text-right">
                     <Importe tipo={m.tipo} importe={m.importe} moneda={m.cuentaMoneda.moneda} />
