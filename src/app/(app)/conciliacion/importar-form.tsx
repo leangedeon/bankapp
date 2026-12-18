@@ -29,12 +29,11 @@ export function ImportarForm({ cuentas }: { cuentas: { id: number; label: string
             className="text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:py-1 file:text-sm hover:file:bg-muted"
           />
         </div>
-        <SelectField label="Cuenta" name="cuentaBancariaId" defaultValue="" state={state}>
-          <option value="">Detectar automáticamente (por CBU / número)</option>
-          {cuentas.map((c) => (
-            <option key={c.id} value={c.id}>{c.label}</option>
-          ))}
-        </SelectField>
+        <SelectField
+          label="Cuenta" name="cuentaBancariaId" defaultValue="" state={state}
+          vacio="Detectar automáticamente (por CBU / número)"
+          opciones={cuentas}
+        />
       </div>
       <div>
         <SubmitButton pendingText="Leyendo el PDF…">Importar</SubmitButton>

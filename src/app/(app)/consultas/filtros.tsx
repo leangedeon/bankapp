@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { FechaInput } from "@/components/fecha-input";
 import { FiltrosAuto } from "@/components/filtros-form";
-import { Input } from "@/components/ui/input";
+import { Selector } from "@/components/selector";
 import { Label } from "@/components/ui/label";
 
+/** Estilo del campo del filtro múltiple (<MultiFiltro>). */
 export const selectCls =
-  "h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
+  "h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
 
 /** Formulario GET de filtros para las consultas (se aplica solo al cambiar). */
 export function FiltrosForm({ children, limpiar }: { children: React.ReactNode; limpiar: string }) {
@@ -20,7 +22,7 @@ export function FechaFiltro({ name, label, value }: { name: string; label: strin
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={name}>{label}</Label>
-      <Input id={name} name={name} type="date" defaultValue={value} required />
+      <FechaInput id={name} name={name} defaultValue={value} required />
     </div>
   );
 }
@@ -43,12 +45,7 @@ export function SelectFiltro({
   return (
     <div className={`grid max-w-full min-w-0 gap-1.5 ${className ?? ""}`}>
       <Label htmlFor={name}>{label}</Label>
-      <select id={name} name={name} defaultValue={value} className={selectCls}>
-        <option value="">{todos}</option>
-        {opciones.map((o) => (
-          <option key={o.id} value={o.id}>{o.label}</option>
-        ))}
-      </select>
+      <Selector id={name} name={name} defaultValue={value} vacio={todos} opciones={opciones} />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { ActionForm, Field, FieldError, FormMessage, SelectField, SubmitButton } from "@/components/form";
+import { ActionForm, FechaField, Field, FieldError, FormMessage, SelectField, SubmitButton } from "@/components/form";
 import { Label } from "@/components/ui/label";
 import { initialFormState } from "@/lib/forms";
 import { CHEQUE_LABEL, hoyISO, MEDIO_LABEL, MEDIOS_SIN_COMPROBANTE, nombreDiaISO, type MedioPago } from "@/lib/movimientos/labels";
@@ -88,34 +88,25 @@ export function MovimientoForm({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField label="Cuenta" name="cuentaMonedaId" value={cuentaId} onChange={(e) => setCuentaId(e.currentTarget.value)} required state={state}>
-          <option value="">Elegí una cuenta…</option>
-          {cuentas.map((c) => (
-            <option key={c.id} value={c.id}>{c.label}</option>
-          ))}
-        </SelectField>
-        <SelectField label="Cuenta contable" name="cuentaContableId" defaultValue={movimiento?.cuentaContableId ?? ""} required state={state}>
-          <option value="">Elegí una cuenta contable…</option>
-          {contables.map((c) => (
-            <option key={c.id} value={c.id}>{c.label}</option>
-          ))}
-        </SelectField>
+        <SelectField
+          label="Cuenta" name="cuentaMonedaId" value={cuentaId} onChange={(e) => setCuentaId(e.currentTarget.value)} required state={state}
+          vacio="Elegí una cuenta…"
+          opciones={cuentas}
+        />
+        <SelectField
+          label="Cuenta contable" name="cuentaContableId" defaultValue={movimiento?.cuentaContableId ?? ""} required state={state}
+          vacio="Elegí una cuenta contable…"
+          opciones={contables}
+        />
 
-        <div className="grid gap-1.5">
-          <Label htmlFor="fecha">
-            Fecha <span className="font-normal text-muted-foreground">{nombreDiaISO(fecha)}</span>
-          </Label>
-          <input
-            id="fecha"
-            name="fecha"
-            type="date"
-            value={fecha}
-            onChange={(e) => setFecha(e.currentTarget.value)}
-            required
-            className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-          />
-          <FieldError state={state} name="fecha" />
-        </div>
+        <FechaField
+          label={<>Fecha <span className="font-normal text-muted-foreground">{nombreDiaISO(fecha)}</span></>}
+          name="fecha"
+          value={fecha}
+          onValueChange={setFecha}
+          required
+          state={state}
+        />
         <Field
           label={`Importe${moneda ? ` (${moneda})` : ""}`}
           name="importe"
@@ -136,18 +127,16 @@ export function MovimientoForm({
 
       {/* Medio de pago */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField label="Medio de pago" name="medioPago" value={medio} onChange={(e) => setMedio(e.currentTarget.value as MedioPago)} state={state}>
-          {Object.entries(MEDIO_LABEL).map(([k, v]) => (
-            <option key={k} value={k}>{v}</option>
-          ))}
-        </SelectField>
+        <SelectField
+          label="Medio de pago" name="medioPago" value={medio} onChange={(e) => setMedio(e.currentTarget.value as MedioPago)} state={state}
+          opciones={Object.entries(MEDIO_LABEL).map(([id, label]) => ({ id, label }))}
+        />
         {medio === "CHEQUE" && (
-          <SelectField label="Tipo de cheque" name="chequeTipo" defaultValue={movimiento?.chequeTipo ?? ""} state={state}>
-            <option value="">Elegí…</option>
-            {Object.entries(CHEQUE_LABEL).map(([k, v]) => (
-              <option key={k} value={k}>{v}</option>
-            ))}
-          </SelectField>
+          <SelectField
+            label="Tipo de cheque" name="chequeTipo" defaultValue={movimiento?.chequeTipo ?? ""} state={state}
+            vacio="Elegí…"
+            opciones={Object.entries(CHEQUE_LABEL).map(([id, label]) => ({ id, label }))}
+          />
         )}
       </div>
 
@@ -163,20 +152,18 @@ export function MovimientoForm({
                   <span className="ml-2 text-xs text-muted-foreground">{nombreDiaISO(movimiento.fechaPagoOriginal)}</span>
                 </p>
               </div>
-              <Field
+              <FechaField
                 label="Fecha de pago efectiva"
                 name="fechaPagoEfectiva"
-                type="date"
                 defaultValue={movimiento.fechaPagoEfectiva}
                 hint="Ajustala para que coincida con el extracto bancario."
                 state={state}
               />
             </>
           ) : (
-            <Field
+            <FechaField
               label="Fecha de pago"
               name="fechaPago"
-              type="date"
               defaultValue={movimiento?.fechaPagoOriginal ?? ""}
               hint="Queda registrada como fecha original; luego se puede ajustar la efectiva."
               state={state}

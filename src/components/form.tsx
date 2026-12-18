@@ -3,6 +3,8 @@
 import { createContext, use, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { Eye, EyeOff } from "lucide-react";
+import { FechaInput } from "@/components/fecha-input";
+import { Selector } from "@/components/selector";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -116,6 +118,25 @@ export function Field({
   );
 }
 
+/** Label + campo de fecha con calendario + error. */
+export function FechaField({
+  label,
+  name,
+  state,
+  hint,
+  ...props
+}: React.ComponentProps<typeof FechaInput> & { label: React.ReactNode; state: FormState; hint?: string }) {
+  const invalid = !!state.fieldErrors?.[name]?.length;
+  return (
+    <div className="grid content-start gap-1.5">
+      <Label htmlFor={name}>{label}</Label>
+      <FechaInput id={name} name={name} aria-invalid={invalid || undefined} {...props} />
+      {hint && !invalid && <p className="text-xs text-muted-foreground">{hint}</p>}
+      <FieldError state={state} name={name} />
+    </div>
+  );
+}
+
 /** Input de contraseña con botón para mostrar/ocultar. */
 export function PasswordInput({ className, ...props }: React.ComponentProps<"input">) {
   const [visible, setVisible] = useState(false);
@@ -137,26 +158,18 @@ export function PasswordInput({ className, ...props }: React.ComponentProps<"inp
   );
 }
 
-/** Select nativo con el estilo de los inputs. */
+/** Label + lista desplegable + error. */
 export function SelectField({
   label,
   name,
   state,
   className,
-  children,
   ...props
-}: React.ComponentProps<"select"> & { label: string; name: string; state: FormState }) {
+}: React.ComponentProps<typeof Selector> & { label: string; name: string; state: FormState }) {
   return (
     <div className={cn("grid gap-1.5", className)}>
       <Label htmlFor={name}>{label}</Label>
-      <select
-        id={name}
-        name={name}
-        className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-        {...props}
-      >
-        {children}
-      </select>
+      <Selector id={name} name={name} {...props} />
       <FieldError state={state} name={name} />
     </div>
   );

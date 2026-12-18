@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
+import { Selector } from "@/components/selector";
 import { Button } from "@/components/ui/button";
 import { initialFormState } from "@/lib/forms";
 import { MEDIO_LABEL } from "@/lib/movimientos/labels";
@@ -182,17 +183,15 @@ export function LineasLista({
                 Se crea un movimiento por cada línea ({pendientesSel.length}), con la fecha, importe y texto del banco, y queda conciliado y pendiente de control.
                 Para ingresos con recibo u órdenes de pago, crealos de a uno.
               </p>
-              <select name="cuentaContableId" required defaultValue="" className={cn(inputCls, "min-w-56 flex-1")} aria-label="Cuenta contable">
-                <option value="">Cuenta contable…</option>
-                {contables.map((c) => (
-                  <option key={c.id} value={c.id}>{c.label}</option>
-                ))}
-              </select>
-              <select name="medioPago" defaultValue="GASTO_BANCARIO" className={inputCls} aria-label="Medio de pago">
-                {(["GASTO_BANCARIO", "DEBITO_AUTOMATICO"] as const).map((m) => (
-                  <option key={m} value={m}>{MEDIO_LABEL[m]}</option>
-                ))}
-              </select>
+              <Selector
+                name="cuentaContableId" required defaultValue="" className="min-w-56 flex-1" aria-label="Cuenta contable"
+                vacio="Cuenta contable…"
+                opciones={contables}
+              />
+              <Selector
+                name="medioPago" defaultValue="GASTO_BANCARIO" aria-label="Medio de pago"
+                opciones={(["GASTO_BANCARIO", "DEBITO_AUTOMATICO"] as const).map((m) => ({ id: m, label: MEDIO_LABEL[m] }))}
+              />
               <SubmitButton name="op" value="crear" pendingText="Creando…">Crear {pendientesSel.length}</SubmitButton>
               <Button type="button" variant="ghost" onClick={() => setModo(null)}>Cancelar</Button>
             </ActionForm>

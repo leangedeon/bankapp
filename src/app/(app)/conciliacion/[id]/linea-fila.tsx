@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { FechaInput } from "@/components/fecha-input";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
+import { Selector } from "@/components/selector";
 import { Button } from "@/components/ui/button";
 import { initialFormState, type FormState } from "@/lib/forms";
 import { MEDIO_LABEL, MEDIOS_SIN_COMPROBANTE, type MedioPago } from "@/lib/movimientos/labels";
@@ -174,7 +176,7 @@ export function LineaFila({
           <ActionForm action={accionEdit} className="grid w-full gap-1.5">
             {ocultos}
             <div className="grid grid-cols-2 gap-1.5">
-              <input type="date" name="fecha" defaultValue={l.fechaISO} className={inputCls} aria-label="Fecha" />
+              <FechaInput name="fecha" defaultValue={l.fechaISO} size="sm" aria-label="Fecha" />
               <input name="concepto" defaultValue={l.concepto} className={inputCls} aria-label="Concepto" />
               <input name="importe" defaultValue={l.importe} className={cn(inputCls, "text-right")} aria-label="Importe con signo" />
               <input name="saldo" defaultValue={l.saldo} className={cn(inputCls, "text-right")} aria-label="Saldo" />
@@ -310,17 +312,15 @@ export function LineaFila({
             {modo === "crear" && (
               <ActionForm action={accionLinea} className="grid w-full gap-1.5">
                 {ocultos}
-                <select name="cuentaContableId" required defaultValue="" className={inputCls} aria-label="Cuenta contable">
-                  <option value="">Cuenta contable…</option>
-                  {contables.map((c) => (
-                    <option key={c.id} value={c.id}>{c.label}</option>
-                  ))}
-                </select>
-                <select name="medioPago" value={medio} onChange={(e) => setMedio(e.currentTarget.value as MedioPago)} className={inputCls} aria-label="Medio de pago">
-                  {(["TRANSFERENCIA", "DEBITO_AUTOMATICO", "GASTO_BANCARIO", "EFECTIVO"] as const).map((m) => (
-                    <option key={m} value={m}>{MEDIO_LABEL[m]}</option>
-                  ))}
-                </select>
+                <Selector
+                  name="cuentaContableId" required defaultValue="" size="sm" aria-label="Cuenta contable"
+                  vacio="Cuenta contable…"
+                  opciones={contables}
+                />
+                <Selector
+                  name="medioPago" value={medio} onChange={(e) => setMedio(e.currentTarget.value as MedioPago)} size="sm" aria-label="Medio de pago"
+                  opciones={(["TRANSFERENCIA", "DEBITO_AUTOMATICO", "GASTO_BANCARIO", "EFECTIVO"] as const).map((m) => ({ id: m, label: MEDIO_LABEL[m] }))}
+                />
                 {!MEDIOS_SIN_COMPROBANTE.includes(medio) &&
                   (l.positivo ? (
                     <div className="grid grid-cols-2 gap-1.5">

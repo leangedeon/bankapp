@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MultiFiltro } from "@/components/multi-filtro";
 import { GraficoLineas, type SerieGrafico } from "@/components/grafico-lineas";
 import { PageHeader } from "@/components/page-header";
+import { Selector } from "@/components/selector";
 import { requirePermiso } from "@/lib/auth/guards";
 import { opcionesCuentas } from "@/lib/access";
 import { evolucionSaldos, MAX_DIAS, type Agrupacion } from "@/lib/evolucion";
@@ -91,11 +92,10 @@ export default async function EvolucionPage({ searchParams }: PageProps<"/consul
           <label htmlFor="agrupar" className="text-sm leading-none font-medium">
             Ver por
           </label>
-          <select id="agrupar" name="agrupar" defaultValue={agrupar} className={selectCls}>
-            <option value="cuenta">Cuenta</option>
-            <option value="sociedad">Sociedad</option>
-            <option value="total">Total</option>
-          </select>
+          <Selector
+            id="agrupar" name="agrupar" defaultValue={agrupar}
+            opciones={[{ id: "cuenta", label: "Cuenta" }, { id: "sociedad", label: "Sociedad" }, { id: "total", label: "Total" }]}
+          />
         </div>
       </FiltrosForm>
 

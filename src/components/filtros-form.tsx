@@ -1,7 +1,8 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useEffect, useRef, useTransition } from "react";
+import { EVENTO_FECHA } from "@/components/fecha-input";
 import { cn } from "@/lib/utils";
 
 /**
@@ -17,6 +18,8 @@ export function FiltrosAuto({ className, children }: { className?: string; child
   const pathname = usePathname();
   const [pendiente, startTransition] = useTransition();
 
+  const ref = useRef<HTMLFormElement>(null);
+
   const aplicar = (form: HTMLFormElement) => {
     // p.ej. una fecha obligatoria a medio escribir. Se revisa sin checkValidity()
     // para no disparar los mensajes de error mientras se edita.
@@ -30,11 +33,21 @@ export function FiltrosAuto({ className, children }: { className?: string; child
     startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
   };
 
+  // Los campos de fecha avisan con un evento propio cuando la fecha está completa.
+  useEffect(() => {
+    const form = ref.current;
+    if (!form) return;
+    const alCambiar = () => aplicar(form);
+    form.addEventListener(EVENTO_FECHA, alCambiar);
+    return () => form.removeEventListener(EVENTO_FECHA, alCambiar);
+  });
+
   return (
     <form
+      ref={ref}
       method="get"
       aria-busy={pendiente}
-      className={cn(className, pendiente && "[&_select]:opacity-70")}
+      className={cn(className, pendiente && "[&_[data-slot=selector]]:opacity-70")}
       onChange={(e) => {
         const t = e.target as unknown as HTMLInputElement;
         if (t.type === "search" || t.type === "text") return;

@@ -57,11 +57,8 @@ export function UsuarioForm({ usuario, arbol, esUnoMismo }: { usuario?: Usuario;
           disabled={esUnoMismo}
           state={state}
           className="max-w-xs"
-        >
-          <option value="TESORERO">Tesorero</option>
-          <option value="VALIDADOR">Validador</option>
-          <option value="ADMINISTRADOR">Administrador</option>
-        </SelectField>
+          opciones={[{ id: "TESORERO", label: "Tesorero" }, { id: "VALIDADOR", label: "Validador" }, { id: "ADMINISTRADOR", label: "Administrador" }]}
+        />
         {esUnoMismo && <input type="hidden" name="rol" value={rol} />}
         <p className="text-xs text-muted-foreground">{DESCRIPCION_ROL[rol]}</p>
       </div>

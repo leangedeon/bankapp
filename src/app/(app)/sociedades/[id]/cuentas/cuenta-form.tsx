@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { ActionForm, CheckField, Field, FormMessage, SubmitButton } from "@/components/form";
+import { ActionForm, CheckField, FechaField, Field, FormMessage, SubmitButton } from "@/components/form";
 import { initialFormState } from "@/lib/forms";
 import { guardarCuenta } from "../../actions";
 
@@ -82,10 +82,9 @@ function MonedaBloque({
             inputMode="decimal"
             state={state}
           />
-          <Field
+          <FechaField
             label="Fecha del saldo inicial"
             name={`${moneda}.fechaSaldoInicial`}
-            type="date"
             defaultValue={datos?.fechaSaldoInicial || hoy()}
             required
             state={state}

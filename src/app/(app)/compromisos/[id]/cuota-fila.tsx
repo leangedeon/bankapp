@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { FechaInput } from "@/components/fecha-input";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
@@ -107,7 +108,7 @@ export function CuotaFila({
             <ActionForm action={action} className="flex flex-wrap items-center justify-end gap-1.5">
               <input type="hidden" name="cuotaId" value={cuota.id} />
               <input type="hidden" name="compromisoId" value={compromisoId} />
-              <input type="date" name="fecha" defaultValue={cuota.fecha} required aria-label="Fecha" className={inputCls} />
+              <FechaInput name="fecha" defaultValue={cuota.fecha} required aria-label="Fecha" size="sm" className="w-28" />
               <input name="importe" defaultValue={cuota.importe} required aria-label="Importe" inputMode="decimal" className={cn(inputCls, "w-28 text-right")} />
               {modo === "pagar" && pideComprobante && tipoMovimiento === "EGRESO" && (
                 <input name="numeroOrdenPago" required placeholder="N° orden de pago" className={cn(inputCls, "w-36")} />

@@ -67,15 +67,15 @@ export function MultiFiltro({
       >
         <summary className={`${className} flex min-w-44 max-w-72 list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden`}>
           <span className="truncate">{resumen}</span>
-          <ChevronDown className="size-4 shrink-0 opacity-60 transition-transform group-open:rotate-180" />
+          <ChevronDown className="size-3.5 shrink-0 opacity-60 transition-transform group-open:rotate-180" />
         </summary>
-        <div className="absolute z-20 mt-1 grid w-max max-w-[min(24rem,calc(100vw-2rem))] min-w-full rounded-lg border bg-popover text-sm shadow-lg">
+        <div className="absolute z-20 mt-1 grid w-max max-w-[min(24rem,calc(100vw-2rem))] min-w-full rounded-xl bg-popover text-sm shadow-lg ring-1 ring-foreground/10">
           <div className="grid max-h-72 gap-2 overflow-auto p-2">
             {opciones.map((g) => (
               <div key={g.grupo ?? "-"} className="grid gap-0.5">
                 {g.grupo && <p className="px-1.5 pt-1 text-xs font-medium text-muted-foreground">{g.grupo}</p>}
                 {g.items.map((o) => (
-                  <label key={o.id} className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-accent">
+                  <label key={o.id} className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-accent">
                     <input type="checkbox" name={name} value={o.id} defaultChecked={elegidos.includes(o.id)} className="size-4 accent-primary" />
                     <span className="truncate">{o.label}</span>
                   </label>

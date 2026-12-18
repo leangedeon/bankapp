@@ -29,6 +29,7 @@
     "pdfjs-dist": "^6.4.299",
     "pg": "^8.23.1",
     "react": "19.3.1",
+    "react-day-picker": "^10.0.3",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
     "shadcn": "^4.24.1",

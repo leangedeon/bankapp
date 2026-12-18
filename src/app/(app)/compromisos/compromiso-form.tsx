@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
-import { ActionForm, Field, FieldError, FormMessage, SelectField, SubmitButton } from "@/components/form";
+import { ActionForm, FechaField, Field, FormMessage, SelectField, SubmitButton } from "@/components/form";
 import { Label } from "@/components/ui/label";
 import { fechasMensuales, MEDIOS_CUOTA, TIPO_COMPROMISO_LABEL } from "@/lib/compromisos/calendario";
 import { initialFormState } from "@/lib/forms";
@@ -37,35 +37,31 @@ export function CompromisoForm({ cuentas, contables }: { cuentas: Opcion[]; cont
       <ActionForm action={action} className="grid max-w-3xl content-start gap-5">
         <FormMessage state={state} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField label="Tipo" name="tipo" defaultValue="PRESTAMO" state={state}>
-            {Object.entries(TIPO_COMPROMISO_LABEL).map(([k, v]) => (
-              <option key={k} value={k}>{v}</option>
-            ))}
-          </SelectField>
-          <SelectField label="Sentido" name="tipoMovimiento" defaultValue="EGRESO" state={state}>
-            <option value="EGRESO">Egreso (pagamos)</option>
-            <option value="INGRESO">Ingreso (cobramos)</option>
-          </SelectField>
+          <SelectField
+            label="Tipo" name="tipo" defaultValue="PRESTAMO" state={state}
+            opciones={Object.entries(TIPO_COMPROMISO_LABEL).map(([id, label]) => ({ id, label }))}
+          />
+          <SelectField
+            label="Sentido" name="tipoMovimiento" defaultValue="EGRESO" state={state}
+            opciones={[{ id: "EGRESO", label: "Egreso (pagamos)" }, { id: "INGRESO", label: "Ingreso (cobramos)" }]}
+          />
         </div>
         <Field label="Descripción" name="descripcion" placeholder="Préstamo Banco Galicia N° 1234" required state={state} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField label="Cuenta" name="cuentaMonedaId" value={cuentaId} onChange={(e) => setCuentaId(e.currentTarget.value)} required state={state}>
-            <option value="">Elegí una cuenta…</option>
-            {cuentas.map((c) => (
-              <option key={c.id} value={c.id}>{c.label}</option>
-            ))}
-          </SelectField>
-          <SelectField label="Cuenta contable" name="cuentaContableId" defaultValue="" required state={state}>
-            <option value="">Elegí una cuenta contable…</option>
-            {contables.map((c) => (
-              <option key={c.id} value={c.id}>{c.label}</option>
-            ))}
-          </SelectField>
-          <SelectField label="Medio de pago de las cuotas" name="medioPago" defaultValue="DEBITO_AUTOMATICO" state={state}>
-            {MEDIOS_CUOTA.map((m) => (
-              <option key={m} value={m}>{MEDIO_LABEL[m]}</option>
-            ))}
-          </SelectField>
+          <SelectField
+            label="Cuenta" name="cuentaMonedaId" value={cuentaId} onChange={(e) => setCuentaId(e.currentTarget.value)} required state={state}
+            vacio="Elegí una cuenta…"
+            opciones={cuentas}
+          />
+          <SelectField
+            label="Cuenta contable" name="cuentaContableId" defaultValue="" required state={state}
+            vacio="Elegí una cuenta contable…"
+            opciones={contables}
+          />
+          <SelectField
+            label="Medio de pago de las cuotas" name="medioPago" defaultValue="DEBITO_AUTOMATICO" state={state}
+            opciones={MEDIOS_CUOTA.map((m) => ({ id: m, label: MEDIO_LABEL[m] }))}
+          />
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field
@@ -89,21 +85,14 @@ export function CompromisoForm({ cuentas, contables }: { cuentas: Opcion[]; cont
             required
             state={state}
           />
-          <div className="grid gap-1.5">
-            <Label htmlFor="fechaPrimera">
-              Primera cuota <span className="font-normal text-muted-foreground">{nombreDiaISO(primera)}</span>
-            </Label>
-            <input
-              id="fechaPrimera"
-              name="fechaPrimera"
-              type="date"
-              value={primera}
-              onChange={(e) => setPrimera(e.currentTarget.value)}
-              required
-              className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-            />
-            <FieldError state={state} name="fechaPrimera" />
-          </div>
+          <FechaField
+            label={<>Primera cuota <span className="font-normal text-muted-foreground">{nombreDiaISO(primera)}</span></>}
+            name="fechaPrimera"
+            value={primera}
+            onValueChange={setPrimera}
+            required
+            state={state}
+          />
         </div>
         <p className="-mt-2 text-xs text-muted-foreground">
           Las cuotas se generan mensualmente. Después podés ajustar la fecha y el importe de cada una.

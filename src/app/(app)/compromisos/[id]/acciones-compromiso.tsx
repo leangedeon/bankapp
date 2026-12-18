@@ -21,16 +21,14 @@ export function DatosCompromisoForm({
       <FormMessage state={state} />
       <input type="hidden" name="id" value={compromiso.id} />
       <Field label="Descripción" name="descripcion" defaultValue={compromiso.descripcion} required state={state} />
-      <SelectField label="Cuenta contable" name="cuentaContableId" defaultValue={compromiso.cuentaContableId} state={state}>
-        {contables.map((c) => (
-          <option key={c.id} value={c.id}>{c.label}</option>
-        ))}
-      </SelectField>
-      <SelectField label="Medio de pago" name="medioPago" defaultValue={compromiso.medioPago} state={state}>
-        {MEDIOS_CUOTA.map((m) => (
-          <option key={m} value={m}>{MEDIO_LABEL[m]}</option>
-        ))}
-      </SelectField>
+      <SelectField
+        label="Cuenta contable" name="cuentaContableId" defaultValue={compromiso.cuentaContableId} state={state}
+        opciones={contables}
+      />
+      <SelectField
+        label="Medio de pago" name="medioPago" defaultValue={compromiso.medioPago} state={state}
+        opciones={MEDIOS_CUOTA.map((m) => ({ id: m, label: MEDIO_LABEL[m] }))}
+      />
       <div className="grid gap-1.5">
         <label htmlFor="observaciones" className="text-sm font-medium">Observaciones</label>
         <textarea

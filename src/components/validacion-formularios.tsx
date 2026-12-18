@@ -17,6 +17,10 @@ import { useEffect } from "react";
 
 type Campo = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
+/** Quién recibe el foco: el propio campo o, en el <Selector>, su botón visible. */
+const destinoFoco = (el: Campo): HTMLElement =>
+  el.hasAttribute("data-foco-delegado") ? (el.parentElement?.querySelector("button") ?? el) : el;
+
 const fmtFecha = (iso: string) => {
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
@@ -109,7 +113,8 @@ export function ValidacionFormularios() {
       globo.textContent = mensajePara(el);
       el.setAttribute("aria-errormessage", "validacion-global");
       globo.id = "validacion-global";
-      if (document.activeElement !== el) el.focus({ preventScroll: true });
+      const destino = destinoFoco(el);
+      if (document.activeElement !== destino) destino.focus({ preventScroll: true });
       el.scrollIntoView({ block: "nearest", behavior: "smooth" });
       requestAnimationFrame(ubicar);
     };
@@ -125,7 +130,7 @@ export function ValidacionFormularios() {
     };
 
     const onFocusOut = (e: FocusEvent) => {
-      if (e.target === actual) ocultar(); // el campo sigue marcado en rojo; el mensaje vuelve al reintentar
+      if (actual && e.target === destinoFoco(actual)) ocultar(); // el campo sigue marcado en rojo; el mensaje vuelve al reintentar
     };
 
     document.addEventListener("invalid", onInvalid, true);

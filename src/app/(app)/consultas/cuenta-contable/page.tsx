@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
+import { Selector } from "@/components/selector";
 import { EstadoBadge, Importe } from "@/components/movimientos";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -11,7 +12,7 @@ import { hoyISO, nombreDia } from "@/lib/movimientos/labels";
 import { whereAcceso } from "@/lib/movimientos/service";
 import { cn } from "@/lib/utils";
 import { Prisma } from "@/generated/prisma/client";
-import { esISO, FechaFiltro, FiltrosForm, selectCls, SelectFiltro, str } from "../filtros";
+import { esISO, FechaFiltro, FiltrosForm, SelectFiltro, str } from "../filtros";
 
 type Fila = { cuentaContableId: number; moneda: "ARS" | "USD"; ingresos: string; egresos: string; cantidad: number };
 
@@ -107,10 +108,11 @@ export default async function CuentaContablePage({ searchParams }: PageProps<"/c
         <SelectFiltro name="sociedad" label="Sociedad" value={sociedad ? String(sociedad) : ""} todos="Todas" opciones={sociedades} />
         <div className="grid gap-1.5">
           <Label htmlFor="estado">Movimientos</Label>
-          <select id="estado" name="estado" defaultValue={incluirPendientes ? "todos" : ""} className={selectCls}>
-            <option value="">Solo aprobados</option>
-            <option value="todos">Aprobados + pendientes</option>
-          </select>
+          <Selector
+            id="estado" name="estado" defaultValue={incluirPendientes ? "todos" : ""}
+            vacio="Solo aprobados"
+            opciones={[{ id: "todos", label: "Aprobados + pendientes" }]}
+          />
         </div>
       </FiltrosForm>
 

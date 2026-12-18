@@ -2,10 +2,11 @@ import Link from "next/link";
 import { FiltrosAuto } from "@/components/filtros-form";
 import { Buscador } from "@/components/buscador";
 import { Plus } from "lucide-react";
+import { FechaInput } from "@/components/fecha-input";
 import { PageHeader } from "@/components/page-header";
+import { Selector } from "@/components/selector";
 import { EstadoBadge, Importe } from "@/components/movimientos";
 import { buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requirePermiso } from "@/lib/auth/guards";
@@ -17,8 +18,6 @@ import { whereAcceso } from "@/lib/movimientos/service";
 import type { Prisma } from "@/generated/prisma/client";
 
 const POR_PAGINA = 50;
-const selectCls =
-  "h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
 const str = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
 const iso = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -110,55 +109,47 @@ export default async function MovimientosPage({ searchParams }: PageProps<"/movi
       <FiltrosAuto className="mb-4 grid grid-cols-[minmax(0,1fr)] gap-3 *:min-w-0 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 xl:items-end">
         <div className="grid gap-1.5 xl:col-span-2">
           <Label htmlFor="cuenta">Cuenta</Label>
-          <select id="cuenta" name="cuenta" defaultValue={f.cuenta} className={selectCls}>
-            <option value="">Todas</option>
-            {cuentas.map((c) => (
-              <option key={c.id} value={c.id}>{c.label}</option>
-            ))}
-          </select>
+          <Selector id="cuenta" name="cuenta" defaultValue={f.cuenta} vacio="Todas" opciones={cuentas} />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="tipo">Tipo</Label>
-          <select id="tipo" name="tipo" defaultValue={f.tipo} className={selectCls}>
-            <option value="">Todos</option>
-            <option value="INGRESO">Ingresos</option>
-            <option value="EGRESO">Egresos</option>
-          </select>
+          <Selector
+            id="tipo" name="tipo" defaultValue={f.tipo}
+            vacio="Todos"
+            opciones={[{ id: "INGRESO", label: "Ingresos" }, { id: "EGRESO", label: "Egresos" }]}
+          />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="estado">Estado</Label>
-          <select id="estado" name="estado" defaultValue={f.estado} className={selectCls}>
-            <option value="">Todos</option>
-            <option value="APROBADO">Aprobados (maestro)</option>
-            <option value="PENDIENTE">Pendientes</option>
-            <option value="RECHAZADO">Rechazados</option>
-          </select>
+          <Selector
+            id="estado" name="estado" defaultValue={f.estado}
+            vacio="Todos"
+            opciones={[{ id: "APROBADO", label: "Aprobados (maestro)" }, { id: "PENDIENTE", label: "Pendientes" }, { id: "RECHAZADO", label: "Rechazados" }]}
+          />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="medio">Medio</Label>
-          <select id="medio" name="medio" defaultValue={f.medio} className={selectCls}>
-            <option value="">Todos</option>
-            {Object.entries(MEDIO_LABEL).map(([k, v]) => (
-              <option key={k} value={k}>{v}</option>
-            ))}
-          </select>
+          <Selector
+            id="medio" name="medio" defaultValue={f.medio}
+            vacio="Todos"
+            opciones={Object.entries(MEDIO_LABEL).map(([id, label]) => ({ id, label }))}
+          />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="contable">Cuenta contable</Label>
-          <select id="contable" name="contable" defaultValue={f.contable} className={selectCls}>
-            <option value="">Todas</option>
-            {contables.map((c) => (
-              <option key={c.id} value={c.id}>{c.codigo} · {c.descripcion}</option>
-            ))}
-          </select>
+          <Selector
+            id="contable" name="contable" defaultValue={f.contable}
+            vacio="Todas"
+            opciones={contables.map((c) => ({ id: c.id, label: `${c.codigo} · ${c.descripcion}` }))}
+          />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="desde">Desde</Label>
-          <Input id="desde" name="desde" type="date" defaultValue={f.desde} />
+          <FechaInput id="desde" name="desde" defaultValue={f.desde} />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="hasta">Hasta</Label>
-          <Input id="hasta" name="hasta" type="date" defaultValue={f.hasta} />
+          <FechaInput id="hasta" name="hasta" defaultValue={f.hasta} />
         </div>
         <div className="grid gap-1.5 sm:col-span-2 xl:col-span-6">
           <Label htmlFor="q">Buscar</Label>

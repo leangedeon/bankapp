@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { FechaInput } from "@/components/fecha-input";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { initialFormState } from "@/lib/forms";
@@ -52,7 +53,7 @@ export function ChequeAcciones({
           <input type="hidden" name="id" value={id} />
           <label className="grid gap-0.5 text-xs">
             Fecha del rechazo
-            <input type="date" name="fecha" defaultValue={hoyISO()} required className={inputCls} />
+            <FechaInput name="fecha" defaultValue={hoyISO()} required size="sm" />
           </label>
           <label className="grid gap-0.5 text-xs">
             Motivo
@@ -102,7 +103,7 @@ export function ChequeAcciones({
       {(state.error || !fila) && <FormMessage state={state} />}
       <ActionForm action={action} className={fila ? "flex flex-wrap items-center justify-end gap-1.5" : "grid max-w-xs gap-2"}>
         <input type="hidden" name="id" value={id} />
-        <input type="date" name="fecha" defaultValue={fechaEfectiva} min={fechaMinima} required aria-label="Fecha" className={inputCls} />
+        <FechaInput name="fecha" defaultValue={fechaEfectiva} min={fechaMinima} required aria-label="Fecha" size="sm" className="w-28" />
         <input
           name="motivoReprogramacion"
           maxLength={300}

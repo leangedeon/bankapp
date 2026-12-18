@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { FiltrosAuto } from "@/components/filtros-form";
 import { Buscador } from "@/components/buscador";
+import { FechaInput } from "@/components/fecha-input";
 import { PageHeader } from "@/components/page-header";
-import { Input } from "@/components/ui/input";
+import { Selector } from "@/components/selector";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requirePermiso } from "@/lib/auth/guards";
@@ -12,8 +13,6 @@ import { ACCION_LABEL, describirAuditoria, entidadHref, entidadTexto } from "@/l
 import { Prisma } from "@/generated/prisma/client";
 
 const POR_PAGINA = 50;
-const selectCls =
-  "h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
 
 const str = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
 
@@ -97,29 +96,27 @@ export default async function AuditoriaPage({ searchParams }: PageProps<"/audito
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="usuario">Usuario</Label>
-          <select id="usuario" name="usuario" defaultValue={usuario} className={selectCls}>
-            <option value="">Todos</option>
-            {usuarios.map((u) => (
-              <option key={u.id} value={u.id}>{u.nombre}</option>
-            ))}
-          </select>
+          <Selector
+            id="usuario" name="usuario" defaultValue={usuario}
+            vacio="Todos"
+            opciones={usuarios.map((u) => ({ id: u.id, label: u.nombre }))}
+          />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="accion">Acción</Label>
-          <select id="accion" name="accion" defaultValue={accion} className={selectCls}>
-            <option value="">Todas</option>
-            {acciones.map((a) => (
-              <option key={a.accion} value={a.accion}>{ACCION_LABEL[a.accion] ?? a.accion}</option>
-            ))}
-          </select>
+          <Selector
+            id="accion" name="accion" defaultValue={accion}
+            vacio="Todas"
+            opciones={acciones.map((a) => ({ id: a.accion, label: ACCION_LABEL[a.accion] ?? a.accion }))}
+          />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="desde">Desde</Label>
-          <Input id="desde" name="desde" type="date" defaultValue={desde} />
+          <FechaInput id="desde" name="desde" defaultValue={desde} />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="hasta">Hasta</Label>
-          <Input id="hasta" name="hasta" type="date" defaultValue={hasta} />
+          <FechaInput id="hasta" name="hasta" defaultValue={hasta} />
         </div>
         <Link href="/auditoria" className="pb-1.5 text-sm text-muted-foreground underline-offset-4 hover:underline">Limpiar</Link>
       </FiltrosAuto>

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { FiltrosAuto } from "@/components/filtros-form";
+import { FechaInput } from "@/components/fecha-input";
 import { PageHeader } from "@/components/page-header";
+import { Selector } from "@/components/selector";
 import { EstadoBadge, Importe } from "@/components/movimientos";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -137,19 +139,19 @@ export default async function ChequesPage({ searchParams }: PageProps<"/cheques"
           {sociedad && <input type="hidden" name="sociedad" value={sociedad} />}
           <label className="grid gap-1">
             <span className="text-xs text-muted-foreground">Rechazados desde</span>
-            <input type="date" name="desde" defaultValue={desde} className="h-8 rounded-md border border-input bg-background px-2" />
+            <FechaInput name="desde" defaultValue={desde} />
           </label>
           <label className="grid gap-1">
             <span className="text-xs text-muted-foreground">Hasta</span>
-            <input type="date" name="hasta" defaultValue={hasta} className="h-8 rounded-md border border-input bg-background px-2" />
+            <FechaInput name="hasta" defaultValue={hasta} />
           </label>
           <label className="grid gap-1">
             <span className="text-xs text-muted-foreground">Tipo</span>
-            <select name="tipo" defaultValue={tipo ?? ""} className="h-8 rounded-md border border-input bg-background px-2">
-              <option value="">Todos</option>
-              <option value="INGRESO">Recibidos</option>
-              <option value="EGRESO">Emitidos</option>
-            </select>
+            <Selector
+              name="tipo" defaultValue={tipo ?? ""}
+              vacio="Todos"
+              opciones={[{ id: "INGRESO", label: "Recibidos" }, { id: "EGRESO", label: "Emitidos" }]}
+            />
           </label>
           {(desde || hasta || tipo) && (
             <Link href={href("rechazados")} className="pb-1.5 text-muted-foreground underline-offset-4 hover:underline">
