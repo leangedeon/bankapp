@@ -1,7 +1,8 @@
 import "server-only";
-import nodemailer, { type Transporter } from "nodemailer";
+import nodemailer from "nodemailer";
 import { APP_DESCRIPCION, APP_NOMBRE } from "@/lib/marca";
 import { LOGO_PNG_BASE64 } from "@/lib/mail-logo";
+import { credencialesMail, type CredencialesMail } from "@/lib/mail-config";
 
 type Mail = { to: string; subject: string; text: string; html?: string };
 
@@ -54,35 +55,47 @@ ${c.nota ? `<p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#6b72
   return { text, html };
 }
 
-let transport: Transporter | null = null;
+function crearTransport({ cuenta, clave, servidor, puerto }: CredencialesMail) {
+  return nodemailer.createTransport({
+    host: servidor,
+    port: puerto,
+    // 465 cifra desde el inicio; en los demás (587) se exige STARTTLS para no mandar la clave sin cifrar.
+    secure: puerto === 465,
+    requireTLS: puerto !== 465,
+    auth: { user: cuenta, pass: clave },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
+  });
+}
 
-function getTransport() {
-  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
-  if (!transport) {
-    const port = Number(process.env.SMTP_PORT ?? 465);
-    transport = nodemailer.createTransport({
-      host: process.env.SMTP_HOST ?? "smtp.gmail.com",
-      port,
-      secure: port === 465,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-    });
+/** Prueba el ingreso al servidor de correo sin enviar nada. Devuelve el error a mostrar, o null si funciona. */
+export async function probarCredenciales(c: CredencialesMail): Promise<string | null> {
+  try {
+    await crearTransport(c).verify();
+    return null;
+  } catch (e) {
+    console.error("[mail:prueba]", e instanceof Error ? e.message : e);
+    return (e as { code?: string }).code === "EAUTH"
+      ? "El servidor rechazó la cuenta o la clave. En Gmail tiene que ser una contraseña de aplicación, no la clave común."
+      : `No se pudo conectar con ${c.servidor}:${c.puerto}. Revisá el servidor, el puerto y la conexión a internet.`;
   }
-  return transport;
 }
 
 /**
- * Envía un email. Si SMTP no está configurado (desarrollo), lo escribe en
- * la consola del servidor en vez de enviarlo.
+ * Envía un email desde la cuenta cargada en Configuración. Si no hay una, lo
+ * escribe en la consola del servidor en vez de enviarlo.
  */
 export async function sendMail(mail: Mail): Promise<{ enviado: boolean }> {
-  const t = getTransport();
-  if (!t) {
-    console.log(`[mail:sin-smtp] Para: ${mail.to}\nAsunto: ${mail.subject}\n\n${mail.text}\n`);
-    return { enviado: false };
-  }
   try {
-    await t.sendMail({
-      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+    const credenciales = await credencialesMail();
+    if (!credenciales) {
+      console.log(`[mail:sin-configurar] Para: ${mail.to}\nAsunto: ${mail.subject}\n\n${mail.text}\n`);
+      return { enviado: false };
+    }
+    await crearTransport(credenciales).sendMail({
+      // Queda "BankApp <cuenta@gmail.com>".
+      from: { name: credenciales.remitente, address: credenciales.cuenta },
       ...mail,
       // El logo va adjunto "en línea": se ve aunque la app no sea accesible desde internet.
       attachments: mail.html?.includes(`cid:${LOGO_CID}`)

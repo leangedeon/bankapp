@@ -441,7 +441,6 @@ model ExtractoLinea {
 // ───────────── Configuración del sistema ─────────────
 
 /// Parámetros editables desde la pantalla Configuración (clave → valor JSON).
-/// Lo lee también el contenedor de backups (p.ej. "backup.hora").
 model Configuracion {
   clave            String   @id
   valor            Json
@@ -459,7 +458,7 @@ enum OrigenBackup {
   PRE_RESTAURACION // copia de seguridad automática antes de restaurar otro backup
 }
 
-/// Registro de cada backup que genera el contenedor de backups.
+/// Sin uso: historial del antiguo módulo de backups. Se conserva para no perder datos.
 model Backup {
   id      Int          @id @default(autoincrement())
   fecha   DateTime     @default(now())

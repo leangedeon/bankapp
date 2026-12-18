@@ -39,4 +39,9 @@ export const NAV: { titulo: string; items: NavItem[] }[] = [
       { href: "/configuracion", label: "Configuración", icon: "settings", permiso: "configuracion.gestionar" },
     ],
   },
+  {
+    titulo: "Soporte",
+    // Sin permiso: la ven todos, pero el contenido se filtra según el rol (src/lib/ayuda).
+    items: [{ href: "/ayuda", label: "Ayuda", icon: "help" }],
+  },
 ];

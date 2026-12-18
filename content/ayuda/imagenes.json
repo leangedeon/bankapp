@@ -1,0 +1,214 @@
+{
+  "auditoria": {
+    "w": 983,
+    "h": 620
+  },
+  "celular": {
+    "w": 789,
+    "h": 653
+  },
+  "cheque-acciones": {
+    "w": 994,
+    "h": 189
+  },
+  "cheque-rechazar": {
+    "w": 994,
+    "h": 225
+  },
+  "cheques-lista": {
+    "w": 1024,
+    "h": 760
+  },
+  "cheques-rechazados": {
+    "w": 982,
+    "h": 315
+  },
+  "conc-crear": {
+    "w": 982,
+    "h": 145
+  },
+  "conc-cuota": {
+    "w": 1202,
+    "h": 131
+  },
+  "conc-faltantes": {
+    "w": 983,
+    "h": 337
+  },
+  "conc-importar": {
+    "w": 792,
+    "h": 222
+  },
+  "conc-lineas": {
+    "w": 1024,
+    "h": 820
+  },
+  "conc-lista": {
+    "w": 983,
+    "h": 517
+  },
+  "conc-lote": {
+    "w": 986,
+    "h": 690
+  },
+  "conc-revision": {
+    "w": 992,
+    "h": 629
+  },
+  "cuenta-contable": {
+    "w": 983,
+    "h": 720
+  },
+  "cuenta-contable-detalle": {
+    "w": 983,
+    "h": 592
+  },
+  "cuenta-nueva": {
+    "w": 696,
+    "h": 540
+  },
+  "cuentas-contables": {
+    "w": 1024,
+    "h": 600
+  },
+  "cuota-pagar": {
+    "w": 622,
+    "h": 354
+  },
+  "evolucion": {
+    "w": 1024,
+    "h": 640
+  },
+  "inicio-gestion": {
+    "w": 984,
+    "h": 636
+  },
+  "inicio-validador": {
+    "w": 395,
+    "h": 206
+  },
+  "login": {
+    "w": 432,
+    "h": 377
+  },
+  "mov-cheque": {
+    "w": 808,
+    "h": 316
+  },
+  "mov-error": {
+    "w": 792,
+    "h": 430
+  },
+  "mov-ficha": {
+    "w": 1024,
+    "h": 900
+  },
+  "mov-guardado": {
+    "w": 563,
+    "h": 420
+  },
+  "mov-lista": {
+    "w": 1024,
+    "h": 760
+  },
+  "mov-nuevo": {
+    "w": 792,
+    "h": 708
+  },
+  "mov-rechazado": {
+    "w": 592,
+    "h": 656
+  },
+  "pantalla-admin": {
+    "w": 1280,
+    "h": 900
+  },
+  "pantalla-tesorero": {
+    "w": 1280,
+    "h": 760
+  },
+  "pantalla-validador": {
+    "w": 1280,
+    "h": 760
+  },
+  "pend-detalle": {
+    "w": 992,
+    "h": 567
+  },
+  "pend-lista": {
+    "w": 984,
+    "h": 576
+  },
+  "pend-rechazar": {
+    "w": 984,
+    "h": 180
+  },
+  "pend-seleccion": {
+    "w": 984,
+    "h": 508
+  },
+  "perfil": {
+    "w": 408,
+    "h": 398
+  },
+  "prestamo-cancelar": {
+    "w": 344,
+    "h": 278
+  },
+  "prestamo-detalle": {
+    "w": 1024,
+    "h": 820
+  },
+  "prestamo-importe": {
+    "w": 344,
+    "h": 226
+  },
+  "prestamo-nuevo": {
+    "w": 984,
+    "h": 614
+  },
+  "recuperar": {
+    "w": 358,
+    "h": 220
+  },
+  "saldo-proyectado": {
+    "w": 1203,
+    "h": 486
+  },
+  "saldo-proyectado-detalle": {
+    "w": 984,
+    "h": 470
+  },
+  "sociedad-detalle": {
+    "w": 983,
+    "h": 292
+  },
+  "sociedad-nueva": {
+    "w": 472,
+    "h": 248
+  },
+  "sociedades": {
+    "w": 984,
+    "h": 234
+  },
+  "tablero": {
+    "w": 984,
+    "h": 859
+  },
+  "tablero-posiciones": {
+    "w": 984,
+    "h": 613
+  },
+  "usuario-ficha": {
+    "w": 984,
+    "h": 779
+  },
+  "usuario-nuevo": {
+    "w": 792,
+    "h": 841
+  },
+  "usuarios": {
+    "w": 983,
+    "h": 293
+  }
+}

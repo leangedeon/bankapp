@@ -1,48 +1,61 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { requirePermiso } from "@/lib/auth/guards";
-import { stat } from "node:fs/promises";
-import { db } from "@/lib/db";
-import { verifyPassword } from "@/lib/auth/password";
-import { archivosBackup, BACKUPS_HABILITADOS, guardarConfig, restauracionPendiente, rutaBackup, RESTAURACION_HABILITADA, solicitarBackup, solicitarRestauracion, versionActual } from "@/lib/configuracion";
-import type { FormState } from "@/lib/forms";
+import { zodErrors, type FormState } from "@/lib/forms";
+import { probarCredenciales } from "@/lib/mail";
+import { credencialesMail, guardarCredencialesMail } from "@/lib/mail-config";
 
-export async function guardarBackup(_prev: FormState, fd: FormData): Promise<FormState> {
-  const user = await requirePermiso("configuracion.gestionar");
-  if (!BACKUPS_HABILITADOS) return { error: "La gestión de backups no está habilitada." };
-  const hora = Number(fd.get("hora"));
-  const dias = Number(fd.get("retencion"));
-  if (!Number.isInteger(hora) || hora < 0 || hora > 23) return { error: "Elegí una hora entre 0 y 23." };
-  if (!Number.isInteger(dias) || dias < 1 || dias > 3650) return { error: "La retención debe ser de 1 a 3650 días." };
-  const cambios = await guardarConfig(user, { "backup.hora": hora, "backup.retencion_dias": dias });
-  revalidatePath("/configuracion");
-  return { ok: true, message: Object.keys(cambios).length ? "Configuración guardada." : "No hubo cambios." };
-}
+const correoSchema = z.object({
+  cuenta: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email("Email inválido")),
+  // Google muestra la contraseña de aplicación en grupos separados por espacios.
+  clave: z
+    .string()
+    .max(200, "Máximo 200 caracteres")
+    .transform((c) => c.replace(/\s/g, "")),
+  servidor: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(253, "Máximo 253 caracteres")
+    .regex(/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/, "Servidor inválido (ej: smtp.gmail.com)"),
+  puerto: z
+    .string()
+    .trim()
+    .regex(/^\d{1,5}$/, "Puerto inválido")
+    .transform(Number)
+    .refine((p) => p >= 1 && p <= 65535, "Puerto inválido"),
+  remitente: z
+    .string()
+    .trim()
+    .min(1, "Requerido")
+    .max(100, "Máximo 100 caracteres")
+    .regex(/^[^<>@]*$/, "Poné solo el nombre: el email se agrega solo"),
+});
 
-export async function backupAhora(): Promise<FormState> {
+/** Guarda la cuenta y el servidor para los envíos, después de comprobar que funciona. */
+export async function guardarCorreo(_prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requirePermiso("configuracion.gestionar");
-  if (!BACKUPS_HABILITADOS) return { error: "La gestión de backups no está habilitada." };
-  await solicitarBackup(user);
+  const r = correoSchema.safeParse(
+    Object.fromEntries(["cuenta", "clave", "servidor", "puerto", "remitente"].map((k) => [k, fd.get(k) ?? ""])),
+  );
+  if (!r.success) return zodErrors(r.error);
+  const datos = r.data;
+  if (!datos.clave) {
+    const actual = await credencialesMail();
+    // La clave guardada solo vale para su cuenta y su servidor: no se manda a otro sin volver a escribirla.
+    if (!actual || actual.cuenta !== datos.cuenta || actual.servidor !== datos.servidor)
+      return { error: "Revisá los datos ingresados.", fieldErrors: { clave: ["Al cambiar la cuenta o el servidor hay que ingresar la clave"] } };
+    datos.clave = actual.clave;
+  }
+  const error = await probarCredenciales(datos);
+  if (error) return { error };
+  const cambio = await guardarCredencialesMail(user, datos);
   revalidatePath("/configuracion");
-  return { ok: true };
-}
-
-/** Pide restaurar un backup como base productiva (requiere contraseña y confirmación escrita). */
-export async function restaurarBackup(_prev: FormState, fd: FormData): Promise<FormState> {
-  const user = await requirePermiso("configuracion.gestionar");
-  if (!BACKUPS_HABILITADOS) return { error: "La gestión de backups no está habilitada." };
-  if (!RESTAURACION_HABILITADA) return { error: "La restauración de backups no está habilitada." };
-  const archivo = String(fd.get("archivo") ?? "");
-  const ruta = rutaBackup(archivo);
-  if (!ruta || !(await stat(ruta).catch(() => null))?.isFile()) return { error: "El backup no existe." };
-  const info = (await archivosBackup())?.find((x) => x.nombre === archivo);
-  if (!info?.version || info.version !== (await versionActual())) return { error: "Ese backup es de otra versión del sistema y no se puede restaurar." };
-  if (String(fd.get("confirmacion") ?? "").trim().toUpperCase() !== "RESTAURAR") return { error: "Escribí RESTAURAR para confirmar." };
-  const u = await db.usuario.findUnique({ where: { id: user.id }, select: { passwordHash: true } });
-  if (!u || !(await verifyPassword(String(fd.get("password") ?? ""), u.passwordHash))) return { error: "La contraseña no es correcta." };
-  if (await restauracionPendiente()) return { error: "Ya hay una restauración en curso." };
-  await solicitarRestauracion(user, archivo);
-  revalidatePath("/configuracion");
-  return { ok: true, message: "Restauración solicitada. Se ejecuta en menos de un minuto." };
+  return { ok: true, message: cambio ? "Correo guardado. La conexión funciona." : "No hubo cambios. La conexión funciona." };
 }

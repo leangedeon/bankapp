@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // pdf.js se carga tal cual desde node_modules (no se empaqueta).
   serverExternalPackages: ["pdfjs-dist"],
+  // Capturas de la ayuda: se leen del disco en runtime (ver /ayuda/img).
+  outputFileTracingIncludes: { "/ayuda/img/\\[archivo\\]": ["./content/ayuda/img/*.webp"] },
   experimental: {
     // Subida de extractos PDF por server action (default: 1 MB).
     serverActions: { bodySizeLimit: "15mb" },

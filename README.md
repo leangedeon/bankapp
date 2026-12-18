@@ -40,29 +40,29 @@ Servicios:
 | `db` | PostgreSQL 16 (volumen `pgdata`, sin puerto expuesto) |
 | `migrate` | Aplica migraciones y crea el admin inicial; termina al finalizar |
 | `app` | Next.js en `APP_PORT` (default 3000). Healthcheck: `/api/health` |
-| `backup` | `pg_dump` al iniciar, cada día a la hora configurada y a pedido ("Hacer backup ahora"), en la carpeta `BACKUP_DIR` del servidor (por defecto `./backups`). Hora y retención se ajustan en **Configuración** |
 
 Actualizar a una nueva versión: `git pull && docker compose up -d --build`
 (las migraciones se aplican solas).
 
-### Restaurar un backup
+### Backups
 
-Desde la app: **Configuración → Backups → Restaurar** (hace antes un backup de
-seguridad y conserva la auditoría). Manualmente:
+BankApp no hace backups: están a cargo del cliente. Hay que copiar la **máquina
+virtual completa** (no los archivos de la base en caliente, que pueden quedar
+inservibles), guardar las copias fuera del servidor y probar la restauración.
 
-```bash
-docker compose stop app
-docker compose exec -T db pg_restore -U bankapp -d bankapp --clean --if-exists --no-owner < $BACKUP_DIR/bankapp-AAAAMMDD-HHMMSS.dump
-docker compose start app
-```
+Si la instalación tenía el antiguo servicio `backup`, se elimina al actualizar con
+`docker compose up -d --build --remove-orphans`.
 
 ## Autenticación y permisos
 
 - Usuario y contraseña propios (sin proveedores externos). Contraseñas con
   bcrypt; sesiones en la tabla `sesiones` (cookie httpOnly, 12 h desde la
   última actividad).
-- Reseteo por email con token de un solo uso (60 min). Sin SMTP configurado,
-  el email se escribe en el log del servidor.
+- Reseteo por email con token de un solo uso (60 min). La cuenta de
+  Gmail, su contraseña de aplicación, el servidor, el puerto y el remitente se cargan en **Configuración** (no en el
+  `.env`); sin cuenta cargada, el email se escribe en el log del servidor.
+- La clave de Gmail se guarda cifrada con una llave derivada de
+  `POSTGRES_PASSWORD`: si esa contraseña cambia, hay que volver a cargarla.
 - Bloqueo de 15 min tras 5 intentos fallidos por email.
 - Permisos por rol en `src/lib/auth/permissions.ts`; acceso a datos por
   cuenta-moneda en `src/lib/access.ts`. Toda server action verifica permisos.

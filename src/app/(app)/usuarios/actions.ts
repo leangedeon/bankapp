@@ -119,7 +119,7 @@ export async function enviarResetUsuario(_prev: FormState, fd: FormData): Promis
   await audit({ usuarioId: admin.id, accion: "usuario.reset_enviado", entidad: "usuario", entidadId: id });
   return enviado
     ? { ok: true, message: `Se envió el link a ${u.email}.` }
-    : { error: "No se pudo enviar el email (SMTP sin configurar o con error). El link quedó en el log del servidor." };
+    : { error: "No se pudo enviar el email: revisá la cuenta de Gmail en Configuración." };
 }
 
 /** Cierra todas las sesiones abiertas del usuario. */

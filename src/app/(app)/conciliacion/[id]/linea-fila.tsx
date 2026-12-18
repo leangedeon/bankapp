@@ -163,7 +163,7 @@ export function LineaFila({
         )}
       </div>
 
-      <div className="grid content-start justify-items-end gap-1.5">
+      <div className="grid grid-cols-[minmax(0,1fr)] content-start justify-items-end gap-1.5">
         {(state.error || (state.ok && modo === "ver")) && <FormMessage state={state} />}
 
         {/* Revisión: corregir la lectura */}
@@ -201,7 +201,7 @@ export function LineaFila({
           </ActionForm>
         )}
         {!revision && l.movimiento && !l.movimiento.cuota && l.cuotas.length > 0 && (
-          <div className="grid w-full gap-1">
+          <div className="grid w-full grid-cols-[minmax(0,1fr)] gap-1">
             <p className="text-right text-xs text-muted-foreground">¿Es el pago de una cuota?</p>
             {l.cuotas.map((q) => (
               <ActionForm key={q.id} action={accionLinea} className="flex items-center justify-end gap-2 text-xs">
@@ -235,7 +235,7 @@ export function LineaFila({
         {!revision && !l.movimiento && !l.ignorada && (
           <>
             {modo === "ver" && l.candidatos.length > 0 && (
-              <div className="grid w-full gap-1">
+              <div className="grid w-full grid-cols-[minmax(0,1fr)] gap-1">
                 {l.candidatos.slice(0, 3).map((c) => (
                   <ActionForm key={c.id} action={accionLinea} className="flex items-center justify-end gap-2 text-xs">
                     {ocultos}
@@ -250,7 +250,7 @@ export function LineaFila({
               </div>
             )}
             {modo === "ver" && l.cuotas.length > 0 && (
-              <div className="grid w-full gap-1">
+              <div className="grid w-full grid-cols-[minmax(0,1fr)] gap-1">
                 <p className="text-right text-xs text-muted-foreground">Cuotas sin pagar que coinciden:</p>
                 {l.cuotas.map((q) =>
                   q.comprobante ? (

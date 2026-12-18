@@ -46,17 +46,7 @@ services:
     environment:
       DATABASE_URL: *db-url
       APP_URL: ${APP_URL}
-      SMTP_HOST: ${SMTP_HOST}
-      SMTP_PORT: ${SMTP_PORT}
-      SMTP_USER: ${SMTP_USER}
-      SMTP_PASS: ${SMTP_PASS}
-      SMTP_FROM: ${SMTP_FROM}
-      # Backups: carpeta del servidor (para mostrarla) y dónde está montada (solo lectura).
-      BACKUP_HOST_DIR: ${BACKUP_DIR:-./backups}
-      BACKUP_PATH: /backups
       TZ: America/Argentina/Buenos_Aires
-    volumes:
-      - ${BACKUP_DIR:-./backups}:/backups:ro
     ports:
       - "${APP_PORT:-3000}:3000"
     depends_on:
@@ -67,27 +57,6 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-
-  # pg_dump diario a la carpeta BACKUP_DIR del servidor, con rotación.
-  # Hora y retención se ajustan desde la pantalla Configuración.
-  backup:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      PGHOST: db
-      PGDATABASE: ${POSTGRES_DB}
-      PGUSER: ${POSTGRES_USER}
-      PGPASSWORD: ${POSTGRES_PASSWORD}
-      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
-      BACKUP_HOUR: ${BACKUP_HOUR:-2}
-      TZ: America/Argentina/Buenos_Aires
-    volumes:
-      - ${BACKUP_DIR:-./backups}:/backups
-      - ./docker/backup.sh:/backup.sh:ro
-    entrypoint: ["/bin/sh", "/backup.sh"]
-    depends_on:
-      db:
-        condition: service_healthy
 
 volumes:
   pgdata:

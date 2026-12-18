@@ -8,6 +8,7 @@ import {
   Building,
   CalendarClock,
   ChartLine,
+  CircleHelp,
   FileCheck,
   Gauge,
   Home,
@@ -39,6 +40,7 @@ const ICONS: Record<string, LucideIcon> = {
   users: Users,
   "scroll-text": ScrollText,
   settings: Settings,
+  help: CircleHelp,
 };
 
 export function SidebarNav({ grupos }: { grupos: { titulo: string; items: NavItem[] }[] }) {

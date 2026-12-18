@@ -89,6 +89,11 @@ const CAMPOS_EXTRA: Record<string, string> = {
   fechaSaldoInicial: "fecha del saldo inicial",
   concepto: "concepto",
   saldo: "saldo",
+  cuentaGmail: "cuenta de Gmail",
+  claveGmail: "clave de Gmail",
+  servidorSmtp: "servidor SMTP",
+  puertoSmtp: "puerto SMTP",
+  remitente: "remitente",
 };
 
 export function entidadTexto(entidad: string | null, id: string | null) {

@@ -6,9 +6,10 @@
 
 - Next.js (App Router) + TypeScript + Tailwind + shadcn/ui
 - PostgreSQL 16 + Prisma (migraciones versionadas)
-- Docker Compose: `app`, `db`, `caddy` (proxy), `backup` (pg_dump diario con retención)
+- Docker Compose: `app`, `db`, `caddy` (proxy)
 - Servidor del cliente: **Linux**, acceso **solo desde la red interna**
-- Emails: Nodemailer + Gmail (contraseña de aplicación)
+- Emails: Nodemailer + Gmail (cuenta, contraseña de aplicación, servidor, puerto y
+  remitente se cargan en Configuración; la clave se guarda cifrada y no se muestra)
 - Contraseñas: **bcrypt/argon2** (no MD5), con reseteo por email
 - Importes: `Decimal(18,2)`; fechas de negocio como `date` (sin hora ni zona horaria)
 
@@ -184,21 +185,10 @@ Dos dimensiones independientes:
   Movimientos, Cuentas contables) y los selects y fechas de todos los
   filtros se aplican solos al cambiarlos, conservando los demás filtros.
 - **Configuración (solo administrador):** sección para parámetros del
-  sistema. Backups: la carpeta del servidor se define al instalar
-  (`BACKUP_DIR` en el `.env`, ruta absoluta o disco/NAS montado) y se muestra
-  en pantalla; desde la app se ajustan la hora del backup diario y los días
-  de retención, se pide un backup inmediato, se ve el último backup correcto
-  (alerta si pasaron más de 26 h) y se descargan los archivos (queda
-  auditado). Cada ejecución queda registrada en la tabla `backups`.
-- **Restaurar un backup como base productiva** (Configuración → Backups →
-  "Restaurar"): pide la contraseña del administrador y escribir RESTAURAR.
-  Lo ejecuta el contenedor de backups: (1) valida el archivo restaurándolo
-  en una base temporal; (2) exige que sea de la misma versión del sistema
-  (misma última migración), si no, no restaura; (3) hace un backup de
-  seguridad del estado actual (marcado "copia previa a una restauración");
-  (4) restaura todo en una sola transacción: si algo falla, la base queda
-  como estaba; (5) repone la auditoría y el historial de backups, que no se
-  pierden. El resultado se muestra en pantalla y queda en la auditoría.
+  sistema (hoy, la cuenta de correo).
+- **Backups:** a cargo del cliente, que copia la máquina virtual completa.
+  BankApp no los genera ni los restaura (el módulo se quitó el 2026-12-18). La
+  tabla `backups` queda sin uso y la auditoría anterior se sigue mostrando.
 - **Evolución de saldos** (Consultas): gráfico de líneas del saldo real
   diario (movimientos aprobados ya impactados; cheques solo imputados; sin
   rechazados), un gráfico por moneda (sin conversión). Filtros: rango de
@@ -223,3 +213,10 @@ Dos dimensiones independientes:
     cuota vuelve a su fecha e importe proyectados); si el movimiento se creó
     al pagar la cuota, se revierte rechazándolo en control.
   - En los dos casos la cuota deja de contar en el saldo proyectado.
+- **Ayuda:** guías paso a paso con capturas y buscador, para personas sin
+  conocimientos previos. Cada usuario ve solo la ayuda de los módulos a los que
+  accede (mismos permisos que el menú); el administrador, toda. El filtro se
+  aplica en el servidor a textos, buscador e imágenes. Contenido en
+  `src/lib/ayuda/contenido/`; capturas en `content/ayuda/img/` (con sus medidas
+  en `imagenes.json`), tomadas con datos de demostración. Al cambiar una
+  pantalla hay que actualizar su guía y su captura.
