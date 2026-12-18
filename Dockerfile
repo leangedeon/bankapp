@@ -5,7 +5,8 @@ WORKDIR /app
 
 # ── Dependencias ──
 FROM base AS deps
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json prisma.config.ts ./
+COPY prisma ./prisma
 RUN npm ci
 
 # ── Build ──
@@ -29,6 +30,8 @@ RUN addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs nextjs
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+# pdf.js se carga dinámicamente (lector de extractos): el trazado de Next no lo incluye.
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/pdfjs-dist ./node_modules/pdfjs-dist
 USER nextjs
 EXPOSE 3000
 CMD ["node", "server.js"]

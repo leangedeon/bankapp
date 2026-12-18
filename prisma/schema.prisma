@@ -30,10 +30,19 @@ model Usuario {
   creadoEn      DateTime  @default(now()) @map("creado_en")
   actualizadoEn DateTime  @updatedAt @map("actualizado_en")
 
-  sesiones      Sesion[]
-  resetTokens   PasswordResetToken[]
-  accesos       UsuarioAcceso[]
-  auditoria     AuditLog[]
+  sesiones        Sesion[]
+  resetTokens     PasswordResetToken[]
+  accesos         UsuarioAcceso[]
+  auditoria       AuditLog[]
+  configuraciones Configuracion[]
+
+  movimientosCreados     Movimiento[]          @relation("MovimientoCreador")
+  compromisosCreados     Compromiso[]
+  extractosCargados      Extracto[]            @relation("ExtractoCreador")
+  extractosConfirmados   Extracto[]            @relation("ExtractoConfirmador")
+  lineasConciliadas      ExtractoLinea[]
+  movimientosControlados Movimiento[]          @relation("MovimientoControlador")
+  historialMovimientos   MovimientoHistorial[]
 
   @@map("usuarios")
 }
@@ -68,7 +77,7 @@ model PasswordResetToken {
 // Acceso granular: sociedad → cuenta bancaria → moneda.
 // El Administrador no usa esta tabla (ve todo).
 model UsuarioAcceso {
-  usuarioId     Int @map("usuario_id")
+  usuarioId      Int @map("usuario_id")
   cuentaMonedaId Int @map("cuenta_moneda_id")
 
   usuario      Usuario      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
@@ -120,15 +129,18 @@ model CuentaBancaria {
 // Cada cuenta bancaria tiene una o dos: pesos y/o dólares.
 // Es la unidad sobre la que se registran movimientos y se dan permisos.
 model CuentaMoneda {
-  id               Int      @id @default(autoincrement())
-  cuentaBancariaId Int      @map("cuenta_bancaria_id")
-  moneda           Moneda
-  saldoInicial     Decimal  @default(0) @map("saldo_inicial") @db.Decimal(18, 2)
+  id                Int      @id @default(autoincrement())
+  cuentaBancariaId  Int      @map("cuenta_bancaria_id")
+  moneda            Moneda
+  saldoInicial      Decimal  @default(0) @map("saldo_inicial") @db.Decimal(18, 2)
   fechaSaldoInicial DateTime @default(now()) @map("fecha_saldo_inicial") @db.Date
-  activa           Boolean  @default(true)
+  activa            Boolean  @default(true)
 
   cuentaBancaria CuentaBancaria  @relation(fields: [cuentaBancariaId], references: [id])
   accesos        UsuarioAcceso[]
+  movimientos    Movimiento[]
+  compromisos    Compromiso[]
+  extractos      Extracto[]
 
   @@unique([cuentaBancariaId, moneda])
   @@map("cuentas_moneda")
@@ -142,7 +154,135 @@ model CuentaContable {
   creadoEn      DateTime @default(now()) @map("creado_en")
   actualizadoEn DateTime @updatedAt @map("actualizado_en")
 
+  movimientos Movimiento[]
+  compromisos Compromiso[]
+
   @@map("cuentas_contables")
+}
+
+// ───────────── Movimientos ─────────────
+
+enum TipoMovimiento {
+  INGRESO
+  EGRESO
+}
+
+enum MedioPago {
+  EFECTIVO
+  CHEQUE
+  TRANSFERENCIA
+  DEBITO_AUTOMATICO
+  GASTO_BANCARIO
+}
+
+enum TipoCheque {
+  FISICO
+  ELECTRONICO
+}
+
+enum EstadoControl {
+  PENDIENTE // cargado, a la espera del validador
+  APROBADO // forma parte del maestro de movimientos
+  RECHAZADO // guardado con motivo, no afecta saldos
+}
+
+enum EstadoConciliacion {
+  SIN_CONCILIAR
+  CONCILIADO
+}
+
+model Movimiento {
+  id               Int            @id @default(autoincrement())
+  tipo             TipoMovimiento
+  cuentaMonedaId   Int            @map("cuenta_moneda_id")
+  cuentaContableId Int            @map("cuenta_contable_id")
+  fecha            DateTime       @db.Date
+  importe          Decimal        @db.Decimal(18, 2) // siempre positivo; el signo lo da `tipo`
+
+  detalle         String
+  detalleOriginal String @map("detalle_original") // inmutable: el detalle con que se cargó
+
+  medioPago         MedioPago     @map("medio_pago")
+  chequeTipo        TipoCheque?   @map("cheque_tipo")
+  numeroCheque      String?       @map("numero_cheque")
+  // Cheques: la fecha original no cambia nunca; la efectiva se ajusta al extracto.
+  fechaPagoOriginal DateTime?     @map("fecha_pago_original") @db.Date
+  fechaPagoEfectiva DateTime?     @map("fecha_pago_efectiva") @db.Date
+  // Cheques: PENDIENTE = en cartera (no impactó en el banco); IMPUTADO = ya figura en el extracto.
+  chequeEstado      ChequeEstado? @map("cheque_estado")
+  // Cheques rechazados (sin fondos, defectos formales, etc.): no impactan en saldos.
+  chequeRechazadoEn DateTime?     @map("cheque_rechazado_en") @db.Date
+  chequeMotivo      String?       @map("cheque_motivo_rechazo")
+
+  // Ingreso → cliente + recibo. Egreso → orden de pago.
+  codigoCliente   Int?    @map("codigo_cliente")
+  numeroRecibo    String? @map("numero_recibo")
+  numeroOrdenPago String? @map("numero_orden_pago")
+
+  observaciones String?
+
+  estadoControl   EstadoControl @default(PENDIENTE) @map("estado_control")
+  motivoRechazo   String?       @map("motivo_rechazo")
+  controladoPorId Int?          @map("controlado_por_id")
+  controladoEn    DateTime?     @map("controlado_en")
+
+  estadoConciliacion EstadoConciliacion @default(SIN_CONCILIAR) @map("estado_conciliacion")
+  // Texto con que figura en el extracto (p.ej. "Dep suc 34"): se usa en futuros cruces.
+  detalleExtracto    String?            @map("detalle_extracto")
+
+  creadoPorId   Int      @map("creado_por_id")
+  creadoEn      DateTime @default(now()) @map("creado_en")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  cuentaMoneda   CuentaMoneda          @relation(fields: [cuentaMonedaId], references: [id])
+  cuentaContable CuentaContable        @relation(fields: [cuentaContableId], references: [id])
+  creadoPor      Usuario               @relation("MovimientoCreador", fields: [creadoPorId], references: [id])
+  controladoPor  Usuario?              @relation("MovimientoControlador", fields: [controladoPorId], references: [id])
+  historial      MovimientoHistorial[]
+  cuota          Cuota?
+  lineaExtracto  ExtractoLinea?
+
+  @@index([cuentaMonedaId, fecha])
+  @@index([estadoControl, cuentaMonedaId])
+  @@index([cuentaContableId, fecha])
+  @@index([chequeEstado, fechaPagoEfectiva])
+  @@map("movimientos")
+}
+
+enum AccionHistorial {
+  CREACION
+  EDICION
+  APROBACION
+  RECHAZO
+  REENVIO
+  CHEQUE_IMPUTADO
+  CHEQUE_REPROGRAMADO
+  CHEQUE_A_CARTERA
+  CHEQUE_RECHAZADO
+  CONCILIACION
+  DESCONCILIACION
+}
+
+enum ChequeEstado {
+  PENDIENTE
+  IMPUTADO
+  RECHAZADO
+}
+
+model MovimientoHistorial {
+  id           BigInt          @id @default(autoincrement())
+  movimientoId Int             @map("movimiento_id")
+  usuarioId    Int             @map("usuario_id")
+  accion       AccionHistorial
+  cambios      Json? // { campo: { antes, despues } }
+  comentario   String?
+  fecha        DateTime        @default(now())
+
+  movimiento Movimiento @relation(fields: [movimientoId], references: [id], onDelete: Cascade)
+  usuario    Usuario    @relation(fields: [usuarioId], references: [id])
+
+  @@index([movimientoId, fecha])
+  @@map("movimiento_historial")
 }
 
 // ───────────── Auditoría ─────────────
@@ -150,7 +290,7 @@ model CuentaContable {
 model AuditLog {
   id        BigInt   @id @default(autoincrement())
   usuarioId Int?     @map("usuario_id") // null = sistema / login fallido
-  accion    String   // p.ej. "login", "usuario.crear", "movimiento.aprobar"
+  accion    String // p.ej. "login", "usuario.crear", "movimiento.aprobar"
   entidad   String?
   entidadId String?  @map("entidad_id")
   detalle   Json?
@@ -163,4 +303,172 @@ model AuditLog {
   @@index([entidad, entidadId])
   @@index([fecha])
   @@map("audit_log")
+}
+
+// ───────────── Compromisos (préstamos, leasing, otros previstos) ─────────────
+
+enum TipoCompromiso {
+  PRESTAMO
+  LEASING
+  OTRO
+}
+
+enum EstadoCompromiso {
+  ACTIVO
+  FINALIZADO // todas las cuotas pagadas o anuladas
+  CANCELADO // cancelado/precancelado: las cuotas no pagadas se anulan
+}
+
+enum EstadoCuota {
+  PROYECTADA // futura: cuenta para el saldo proyectado
+  PAGADA // tiene un movimiento real asociado
+  ANULADA // no se paga (compromiso cancelado)
+}
+
+model Compromiso {
+  id               Int              @id @default(autoincrement())
+  tipo             TipoCompromiso
+  descripcion      String
+  tipoMovimiento   TipoMovimiento   @default(EGRESO) @map("tipo_movimiento")
+  cuentaMonedaId   Int              @map("cuenta_moneda_id")
+  cuentaContableId Int              @map("cuenta_contable_id")
+  medioPago        MedioPago        @default(DEBITO_AUTOMATICO) @map("medio_pago")
+  cantidadCuotas   Int              @map("cantidad_cuotas")
+  observaciones    String?
+  estado           EstadoCompromiso @default(ACTIVO)
+  creadoPorId      Int              @map("creado_por_id")
+  creadoEn         DateTime         @default(now()) @map("creado_en")
+  actualizadoEn    DateTime         @updatedAt @map("actualizado_en")
+
+  cuentaMoneda   CuentaMoneda   @relation(fields: [cuentaMonedaId], references: [id])
+  cuentaContable CuentaContable @relation(fields: [cuentaContableId], references: [id])
+  creadoPor      Usuario        @relation(fields: [creadoPorId], references: [id])
+  cuotas         Cuota[]
+
+  @@index([cuentaMonedaId, estado])
+  @@map("compromisos")
+}
+
+model Cuota {
+  id              Int         @id @default(autoincrement())
+  compromisoId    Int         @map("compromiso_id")
+  numero          Int
+  fechaOriginal   DateTime    @map("fecha_original") @db.Date
+  fecha           DateTime    @db.Date // editable: se ajusta al extracto
+  importeOriginal Decimal     @map("importe_original") @db.Decimal(18, 2)
+  importe         Decimal     @db.Decimal(18, 2) // editable
+  estado          EstadoCuota @default(PROYECTADA)
+  movimientoId    Int?        @unique @map("movimiento_id")
+  actualizadoEn   DateTime    @updatedAt @map("actualizado_en")
+
+  compromiso Compromiso  @relation(fields: [compromisoId], references: [id], onDelete: Cascade)
+  movimiento Movimiento? @relation(fields: [movimientoId], references: [id])
+
+  @@unique([compromisoId, numero])
+  @@index([estado, fecha])
+  @@map("cuotas")
+}
+
+// ───────────── Extractos bancarios y conciliación ─────────────
+
+enum EstadoExtracto {
+  REVISION // importado: se revisan las líneas y la validación de saldos
+  CONFIRMADO // listo para conciliar contra el maestro
+}
+
+model Extracto {
+  id              Int            @id @default(autoincrement())
+  cuentaMonedaId  Int            @map("cuenta_moneda_id")
+  banco           String
+  formato         String
+  numeroCuenta    String?        @map("numero_cuenta")
+  cbu             String?
+  desde           DateTime?      @db.Date
+  hasta           DateTime?      @db.Date
+  saldoInicial    Decimal?       @map("saldo_inicial") @db.Decimal(18, 2)
+  saldoFinal      Decimal?       @map("saldo_final") @db.Decimal(18, 2)
+  validacionOk    Boolean        @default(false) @map("validacion_ok")
+  advertencias    Json?
+  estado          EstadoExtracto @default(REVISION)
+  archivoNombre   String         @map("archivo_nombre")
+  archivoHash     String         @map("archivo_hash") // SHA-256 del PDF
+  archivo         Bytes // el PDF original (queda en la base y en los backups)
+  creadoPorId     Int            @map("creado_por_id")
+  creadoEn        DateTime       @default(now()) @map("creado_en")
+  confirmadoPorId Int?           @map("confirmado_por_id")
+  confirmadoEn    DateTime?      @map("confirmado_en")
+
+  cuentaMoneda  CuentaMoneda    @relation(fields: [cuentaMonedaId], references: [id])
+  creadoPor     Usuario         @relation("ExtractoCreador", fields: [creadoPorId], references: [id])
+  confirmadoPor Usuario?        @relation("ExtractoConfirmador", fields: [confirmadoPorId], references: [id])
+  lineas        ExtractoLinea[]
+
+  @@unique([cuentaMonedaId, archivoHash])
+  @@index([cuentaMonedaId, desde])
+  @@map("extractos")
+}
+
+model ExtractoLinea {
+  id              Int       @id @default(autoincrement())
+  extractoId      Int       @map("extracto_id")
+  orden           Int
+  fecha           DateTime  @db.Date
+  referencia      String?
+  concepto        String
+  detalle         String?
+  importe         Decimal   @db.Decimal(18, 2) // con signo: + crédito / − débito
+  saldo           Decimal?  @db.Decimal(18, 2)
+  pagina          Int?
+  editada         Boolean   @default(false) // corregida a mano durante la revisión
+  ignorada        Boolean   @default(false) // no corresponde al maestro (nota opcional)
+  // Eliminada por el usuario (solo líneas ignoradas). No se muestra, pero se
+  // conserva para que la cadena de saldos del extracto siga validando.
+  eliminada       Boolean   @default(false)
+  nota            String?
+  movimientoId    Int?      @unique @map("movimiento_id")
+  conciliadaPorId Int?      @map("conciliada_por_id")
+  conciliadaEn    DateTime? @map("conciliada_en")
+
+  extracto      Extracto    @relation(fields: [extractoId], references: [id], onDelete: Cascade)
+  movimiento    Movimiento? @relation(fields: [movimientoId], references: [id])
+  conciliadaPor Usuario?    @relation(fields: [conciliadaPorId], references: [id])
+
+  @@unique([extractoId, orden])
+  @@index([extractoId, movimientoId])
+  @@map("extracto_lineas")
+}
+
+// ───────────── Configuración del sistema ─────────────
+
+/// Parámetros editables desde la pantalla Configuración (clave → valor JSON).
+/// Lo lee también el contenedor de backups (p.ej. "backup.hora").
+model Configuracion {
+  clave            String   @id
+  valor            Json
+  actualizadoEn    DateTime @updatedAt @map("actualizado_en")
+  actualizadoPorId Int?     @map("actualizado_por_id")
+
+  actualizadoPor Usuario? @relation(fields: [actualizadoPorId], references: [id], onDelete: SetNull)
+
+  @@map("configuracion")
+}
+
+enum OrigenBackup {
+  PROGRAMADO
+  MANUAL
+  PRE_RESTAURACION // copia de seguridad automática antes de restaurar otro backup
+}
+
+/// Registro de cada backup que genera el contenedor de backups.
+model Backup {
+  id      Int          @id @default(autoincrement())
+  fecha   DateTime     @default(now())
+  origen  OrigenBackup
+  archivo String?
+  bytes   BigInt?
+  ok      Boolean
+  mensaje String?
+
+  @@index([fecha])
+  @@map("backups")
 }

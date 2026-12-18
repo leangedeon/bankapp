@@ -3,9 +3,16 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Build autocontenido para la imagen Docker (node server.js).
   output: "standalone",
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Sin Cache Components: es un sistema interno donde toda pantalla depende
+  // de la sesión y los permisos deben aplicarse al instante. Todo se
+  // renderiza por request con datos frescos.
   poweredByHeader: false,
+  // pdf.js se carga tal cual desde node_modules (no se empaqueta).
+  serverExternalPackages: ["pdfjs-dist"],
+  experimental: {
+    // Subida de extractos PDF por server action (default: 1 MB).
+    serverActions: { bodySizeLimit: "15mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

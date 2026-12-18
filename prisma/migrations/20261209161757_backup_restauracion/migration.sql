@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "OrigenBackup" ADD VALUE 'PRE_RESTAURACION';
