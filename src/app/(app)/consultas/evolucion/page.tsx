@@ -1,0 +1,142 @@
+import Link from "next/link";
+import { MultiFiltro } from "@/components/multi-filtro";
+import { GraficoLineas, type SerieGrafico } from "@/components/grafico-lineas";
+import { PageHeader } from "@/components/page-header";
+import { requirePermiso } from "@/lib/auth/guards";
+import { opcionesCuentas } from "@/lib/access";
+import { evolucionSaldos, MAX_DIAS, type Agrupacion } from "@/lib/evolucion";
+import { fechaISO, hoyDate } from "@/lib/saldos";
+import { esISO, FechaFiltro, FiltrosForm, selectCls, str } from "../filtros";
+
+const DIA = 86_400_000;
+const lista = (v: string | string[] | undefined) =>
+  (Array.isArray(v) ? v : v ? [v] : []).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+
+const PRESETS = [
+  { dias: 30, label: "30 días" },
+  { dias: 90, label: "90 días" },
+  { dias: 180, label: "6 meses" },
+  { dias: 365, label: "1 año" },
+];
+
+export default async function EvolucionPage({ searchParams }: PageProps<"/consultas/evolucion">) {
+  const user = await requirePermiso("movimientos.gestionar");
+  const sp = await searchParams;
+  const hoy = hoyDate();
+  const hastaStr0 = esISO(str(sp.hasta)) ? str(sp.hasta) : fechaISO(hoy);
+  // Saldos reales: no hay evolución futura (para eso está el saldo proyectado).
+  const hasta = new Date(Math.min(new Date(`${hastaStr0}T00:00:00Z`).getTime(), hoy.getTime()));
+  const desdeStr0 = esISO(str(sp.desde)) ? str(sp.desde) : fechaISO(new Date(hasta.getTime() - 89 * DIA));
+  let desde = new Date(`${desdeStr0}T00:00:00Z`);
+  if (desde > hasta) desde = hasta;
+  const recortado = (hasta.getTime() - desde.getTime()) / DIA + 1 > MAX_DIAS;
+  if (recortado) desde = new Date(hasta.getTime() - (MAX_DIAS - 1) * DIA);
+  const sociedades = lista(sp.soc);
+  const cuentas = lista(sp.cta);
+  const agrupar: Agrupacion = (["cuenta", "sociedad", "total"] as const).find((a) => a === str(sp.agrupar)) ?? "cuenta";
+
+  const [opciones, { dias, series }] = await Promise.all([
+    opcionesCuentas(user),
+    evolucionSaldos(user, { desde, hasta, sociedades, cuentas, agrupar }),
+  ]);
+
+  const opcSociedades = [...new Map(opciones.map((o) => [o.sociedadId, { id: o.sociedadId, label: o.sociedad }])).values()];
+  // Las cuentas se agrupan por sociedad y, si hay sociedades elegidas, solo se ofrecen las de esas.
+  const opcCuentas = opcSociedades
+    .filter((s) => sociedades.length === 0 || sociedades.includes(s.id))
+    .map((s) => ({
+      grupo: s.label,
+      items: opciones.filter((o) => o.sociedadId === s.id).map((o) => ({ id: o.id, label: o.label.split(" · ").slice(1).join(" · ") })),
+    }));
+
+  const diasISO = dias.map(fechaISO);
+  const porMoneda = (["ARS", "USD"] as const)
+    .map((m) => {
+      const ss = series.filter((s) => s.moneda === m);
+      // Color fijo por entidad (su posición en la lista completa); si hay más de 8 entidades, por posición en lo mostrado.
+      const porEntidad = ss.every((s) => s.orden < 8);
+      const visibles = ss.slice(0, 8);
+      return {
+        moneda: m,
+        ocultas: ss.length - visibles.length,
+        series: visibles.map<SerieGrafico>((s, i) => ({ clave: s.clave, etiqueta: s.etiqueta, color: porEntidad ? s.orden : i, valores: s.valores })),
+      };
+    })
+    .filter((g) => g.series.length > 0);
+
+  const qsPreset = (n: number) => {
+    const u = new URLSearchParams();
+    u.set("desde", fechaISO(new Date(hoy.getTime() - (n - 1) * DIA)));
+    u.set("hasta", fechaISO(hoy));
+    for (const s of sociedades) u.append("soc", String(s));
+    for (const c of cuentas) u.append("cta", String(c));
+    if (agrupar !== "cuenta") u.set("agrupar", agrupar);
+    return `/consultas/evolucion?${u}`;
+  };
+  const diasRango = Math.round((hasta.getTime() - desde.getTime()) / DIA) + 1;
+
+  return (
+    <>
+      <PageHeader
+        titulo="Evolución de saldos"
+        descripcion="Saldo real diario de las cuentas bancarias (movimientos aprobados ya impactados en el banco). Pesos y dólares por separado."
+      />
+
+      <FiltrosForm limpiar="/consultas/evolucion">
+        <FechaFiltro name="desde" label="Desde" value={fechaISO(desde)} />
+        <FechaFiltro name="hasta" label="Hasta" value={fechaISO(hasta)} />
+        <MultiFiltro name="soc" label="Sociedades" todos="Todas" opciones={[{ items: opcSociedades }]} elegidos={sociedades} className={selectCls} />
+        <MultiFiltro name="cta" label="Cuentas" todos="Todas" opciones={opcCuentas} elegidos={cuentas} className={selectCls} />
+        <div className="grid gap-1.5">
+          <label htmlFor="agrupar" className="text-sm leading-none font-medium">
+            Ver por
+          </label>
+          <select id="agrupar" name="agrupar" defaultValue={agrupar} className={selectCls}>
+            <option value="cuenta">Cuenta</option>
+            <option value="sociedad">Sociedad</option>
+            <option value="total">Total</option>
+          </select>
+        </div>
+      </FiltrosForm>
+
+      <div className="-mt-3 mb-5 flex flex-wrap items-center gap-1.5 text-xs">
+        <span className="text-muted-foreground">Rápido:</span>
+        {PRESETS.map((p) => (
+          <Link
+            key={p.dias}
+            href={qsPreset(p.dias)}
+            className={`rounded-full border px-2.5 py-0.5 ${diasRango === p.dias && fechaISO(hasta) === fechaISO(hoy) ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+          >
+            {p.label}
+          </Link>
+        ))}
+      </div>
+
+      {recortado && (
+        <p className="mb-4 text-sm text-amber-700 dark:text-amber-400">El rango máximo es de 2 años: se muestran los últimos {MAX_DIAS} días.</p>
+      )}
+
+      {porMoneda.length === 0 ? (
+        <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">No hay cuentas para los filtros elegidos.</p>
+      ) : (
+        <div className="grid gap-6">
+          {porMoneda.map((g) => (
+            <div key={g.moneda} className="grid gap-2">
+              <GraficoLineas
+                titulo={g.moneda === "ARS" ? "Pesos (ARS)" : "Dólares (USD)"}
+                monedaSerie={g.moneda}
+                dias={diasISO}
+                series={g.series}
+              />
+              {g.ocultas > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  Se muestran 8 líneas: hay {g.ocultas} más. Elegí menos cuentas o cambiá “Ver por” a Sociedad o Total.
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,267 @@
+import Link from "next/link";
+import { FiltrosAuto } from "@/components/filtros-form";
+import { PageHeader } from "@/components/page-header";
+import { EstadoBadge, Importe } from "@/components/movimientos";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { requirePermiso } from "@/lib/auth/guards";
+import { alertaCheque, DIAS_PLAZO_CHEQUE, diasHasta, resumenCartera, vencimiento, whereCartera } from "@/lib/cheques";
+import { db } from "@/lib/db";
+import { fmtFecha, fmtImporte, toInputDate } from "@/lib/format";
+import { whereAcceso } from "@/lib/movimientos/service";
+import { cn } from "@/lib/utils";
+import type { Prisma } from "@/generated/prisma/client";
+import { ChequeAcciones } from "./cheque-acciones";
+
+const VISTAS = {
+  recibidos: { label: "Recibidos en cartera", desc: "Cheques de ingresos todavía no acreditados en la cuenta." },
+  emitidos: { label: "Emitidos pendientes", desc: "Cheques de egresos todavía no debitados de la cuenta." },
+  imputados: { label: "Imputados", desc: "Cheques que ya impactaron en la cuenta (últimos 200)." },
+  rechazados: { label: "Rechazados", desc: "Cheques rechazados por el banco. No cuentan en saldos ni proyecciones." },
+} as const;
+type Vista = keyof typeof VISTAS;
+
+const str = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
+const esISO = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+const aFecha = (v: string) => new Date(`${v}T00:00:00Z`);
+
+export default async function ChequesPage({ searchParams }: PageProps<"/cheques">) {
+  const user = await requirePermiso("movimientos.gestionar");
+  const sp = await searchParams;
+  const vista: Vista = str(sp.vista) in VISTAS ? (str(sp.vista) as Vista) : "recibidos";
+  const sociedad = Number(str(sp.sociedad)) || null;
+  // Filtros de la vista "Rechazados": rango de fechas de rechazo y tipo.
+  const desde = esISO(str(sp.desde)) ? str(sp.desde) : "";
+  const hasta = esISO(str(sp.hasta)) ? str(sp.hasta) : "";
+  const tipo = str(sp.tipo) === "INGRESO" || str(sp.tipo) === "EGRESO" ? (str(sp.tipo) as "INGRESO" | "EGRESO") : null;
+
+  const base: Prisma.MovimientoWhereInput =
+    vista === "imputados"
+      ? { ...(await whereAcceso(user)), medioPago: "CHEQUE", chequeEstado: "IMPUTADO", estadoControl: { not: "RECHAZADO" } }
+      : vista === "rechazados"
+        ? {
+            ...(await whereAcceso(user)),
+            medioPago: "CHEQUE",
+            chequeEstado: "RECHAZADO",
+            ...(tipo ? { tipo } : {}),
+            ...(desde || hasta ? { chequeRechazadoEn: { ...(desde ? { gte: aFecha(desde) } : {}), ...(hasta ? { lte: aFecha(hasta) } : {}) } } : {}),
+          }
+        : { ...(await whereCartera(user)), tipo: vista === "recibidos" ? "INGRESO" : "EGRESO" };
+  const where: Prisma.MovimientoWhereInput = {
+    ...base,
+    ...(sociedad ? { cuentaMoneda: { cuentaBancaria: { sociedadId: sociedad } } } : {}),
+  };
+
+  const [resumen, cheques] = await Promise.all([
+    resumenCartera(user),
+    db.movimiento.findMany({
+      where,
+      orderBy:
+        vista === "imputados"
+          ? [{ fechaPagoEfectiva: "desc" }, { id: "desc" }]
+          : vista === "rechazados"
+            ? [{ chequeRechazadoEn: "desc" }, { id: "desc" }]
+            : [{ fechaPagoEfectiva: "asc" }, { id: "asc" }],
+      take: vista === "imputados" ? 200 : vista === "rechazados" ? 500 : undefined,
+      include: { cuentaMoneda: { include: { cuentaBancaria: { include: { sociedad: { select: { nombre: true } } } } } } },
+    }),
+  ]);
+
+  const totales = { ARS: 0, USD: 0 };
+  for (const c of cheques) totales[c.cuentaMoneda.moneda] += Number(c.importe);
+
+  const href = (v: Vista, s: number | null = sociedad) => `/cheques?vista=${v}${s ? `&sociedad=${s}` : ""}`;
+  const enCartera = vista === "recibidos" || vista === "emitidos";
+
+  return (
+    <>
+      <PageHeader
+        titulo="Cheques"
+        descripcion={`Cartera de cheques recibidos y emitidos. Plazo de presentación: ${DIAS_PLAZO_CHEQUE} días desde la fecha de pago original.`}
+      />
+
+      {/* Resumen por sociedad */}
+      {resumen.length > 0 && (
+        <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {resumen.map((r) => (
+            <Link
+              key={r.sociedadId}
+              href={href(enCartera ? vista : "recibidos", sociedad === r.sociedadId ? null : r.sociedadId)}
+              className={cn("rounded-xl border p-4 transition-colors hover:bg-muted/40", sociedad === r.sociedadId && "border-primary/60 bg-primary/5")}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <h2 className="font-medium">{r.sociedad}</h2>
+                {r.vencidos > 0 && (
+                  <Badge variant="secondary" className="bg-red-500/15 text-red-800 dark:text-red-300">
+                    {r.vencidos} vencido(s)
+                  </Badge>
+                )}
+              </div>
+              <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                {(["recibidos", "emitidos"] as const).map((k) => (
+                  <div key={k}>
+                    <dt className="text-xs text-muted-foreground">{k === "recibidos" ? "Recibidos" : "Emitidos"}</dt>
+                    <dd className="text-lg font-semibold tabular-nums">{r[k].cantidad}</dd>
+                    {r[k].ARS > 0 && <dd className="text-xs tabular-nums">{fmtImporte(r[k].ARS, "ARS")}</dd>}
+                    {r[k].USD > 0 && <dd className="text-xs tabular-nums">{fmtImporte(r[k].USD, "USD")}</dd>}
+                  </div>
+                ))}
+              </dl>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {/* Vistas */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="inline-flex max-w-full flex-wrap rounded-lg border p-0.5">
+          {(Object.keys(VISTAS) as Vista[]).map((v) => (
+            <Link
+              key={v}
+              href={href(v)}
+              className={cn("rounded-md px-3 py-1.5 text-sm", vista === v ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
+            >
+              {VISTAS[v].label}
+            </Link>
+          ))}
+        </div>
+        {sociedad && (
+          <Link href={href(vista, null)} className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+            Quitar filtro de sociedad
+          </Link>
+        )}
+      </div>
+      {vista === "rechazados" && (
+        <FiltrosAuto className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border bg-muted/30 p-3 text-sm">
+          <input type="hidden" name="vista" value="rechazados" />
+          {sociedad && <input type="hidden" name="sociedad" value={sociedad} />}
+          <label className="grid gap-1">
+            <span className="text-xs text-muted-foreground">Rechazados desde</span>
+            <input type="date" name="desde" defaultValue={desde} className="h-8 rounded-md border border-input bg-background px-2" />
+          </label>
+          <label className="grid gap-1">
+            <span className="text-xs text-muted-foreground">Hasta</span>
+            <input type="date" name="hasta" defaultValue={hasta} className="h-8 rounded-md border border-input bg-background px-2" />
+          </label>
+          <label className="grid gap-1">
+            <span className="text-xs text-muted-foreground">Tipo</span>
+            <select name="tipo" defaultValue={tipo ?? ""} className="h-8 rounded-md border border-input bg-background px-2">
+              <option value="">Todos</option>
+              <option value="INGRESO">Recibidos</option>
+              <option value="EGRESO">Emitidos</option>
+            </select>
+          </label>
+          {(desde || hasta || tipo) && (
+            <Link href={href("rechazados")} className="pb-1.5 text-muted-foreground underline-offset-4 hover:underline">
+              Limpiar
+            </Link>
+          )}
+        </FiltrosAuto>
+      )}
+      <p className="mb-3 text-sm text-muted-foreground">
+        {VISTAS[vista].desc}
+        {cheques.length > 0 && (
+          <>
+            {" "}· {cheques.length} cheque(s)
+            {totales.ARS > 0 && ` · ${fmtImporte(totales.ARS, "ARS")}`}
+            {totales.USD > 0 && ` · ${fmtImporte(totales.USD, "USD")}`}
+          </>
+        )}
+      </p>
+
+      <div className="overflow-x-auto rounded-lg border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Cheque</TableHead>
+              <TableHead className="hidden 2xl:table-cell">Detalle</TableHead>
+              <TableHead className="text-right">Importe</TableHead>
+              <TableHead>Fecha de pago</TableHead>
+              <TableHead>{vista === "imputados" ? "Imputado el" : vista === "rechazados" ? "Rechazo" : "Vence"}</TableHead>
+              <TableHead className="text-right">Acciones</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {cheques.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
+                  No hay cheques en esta vista.
+                </TableCell>
+              </TableRow>
+            )}
+            {cheques.map((c) => {
+              const cb = c.cuentaMoneda.cuentaBancaria;
+              const alerta = enCartera ? alertaCheque(c.fechaPagoOriginal) : null;
+              const vence = c.fechaPagoOriginal ? vencimiento(c.fechaPagoOriginal) : null;
+              const dias = vence ? diasHasta(vence) : null;
+              const reprogramado = c.fechaPagoOriginal && c.fechaPagoEfectiva && c.fechaPagoOriginal.getTime() !== c.fechaPagoEfectiva.getTime();
+              return (
+                <TableRow key={c.id} className={cn(alerta === "vencido" && "bg-red-500/5", alerta === "por_vencer" && "bg-amber-500/5")}>
+                  <TableCell className="whitespace-nowrap">
+                    <div className="font-mono text-sm">N° {c.numeroCheque}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {c.chequeTipo === "ELECTRONICO" ? "eCheq" : "Físico"} · {cb.sociedad.nombre}
+                    </div>
+                    <div className="max-w-56 2xl:hidden">
+                      <Link href={`/movimientos/${c.id}`} className="line-clamp-1 text-sm underline-offset-4 hover:underline">{c.detalle}</Link>
+                      {c.estadoControl !== "APROBADO" && <EstadoBadge estado={c.estadoControl} />}
+                    </div>
+                  </TableCell>
+                  <TableCell className="hidden max-w-64 2xl:table-cell">
+                    <Link href={`/movimientos/${c.id}`} className="line-clamp-2 underline-offset-4 hover:underline">
+                      {c.detalle}
+                    </Link>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                      {cb.banco} {cb.numero}
+                      {c.estadoControl !== "APROBADO" && <EstadoBadge estado={c.estadoControl} />}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Importe tipo={c.tipo} importe={c.importe} moneda={c.cuentaMoneda.moneda} />
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-sm">
+                    <div>{fmtFecha(c.fechaPagoEfectiva)}</div>
+                    {reprogramado && <div className="text-xs text-muted-foreground">orig. {fmtFecha(c.fechaPagoOriginal)}</div>}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-sm">
+                    {vista === "imputados" ? (
+                      fmtFecha(c.fechaPagoEfectiva)
+                    ) : vista === "rechazados" ? (
+                      <>
+                        <div>{fmtFecha(c.chequeRechazadoEn)}</div>
+                        <div className="max-w-48 whitespace-normal text-xs text-red-700 dark:text-red-400">{c.chequeMotivo}</div>
+                        <div className="text-xs text-muted-foreground">{c.tipo === "INGRESO" ? "Recibido" : "Emitido"}</div>
+                      </>
+                    ) : (
+                      <>
+                        <div>{fmtFecha(vence)}</div>
+                        {dias !== null && (
+                          <div
+                            className={cn(
+                              "text-xs",
+                              alerta === "vencido" ? "font-medium text-red-700 dark:text-red-400" : alerta === "por_vencer" ? "font-medium text-amber-700 dark:text-amber-400" : "text-muted-foreground",
+                            )}
+                          >
+                            {dias < 0 ? `Vencido hace ${-dias} día(s)` : dias === 0 ? "Vence hoy" : `Faltan ${dias} día(s)`}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <ChequeAcciones
+                      id={c.id}
+                      estado={c.chequeEstado ?? "PENDIENTE"}
+                      fechaEfectiva={toInputDate(c.fechaPagoEfectiva)}
+                      fechaMinima={toInputDate(c.fechaPagoOriginal)}
+                    />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+    </>
+  );
+}

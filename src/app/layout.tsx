@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { ValidacionFormularios } from "@/components/validacion-formularios";
+import { APP_DESCRIPCION, APP_NOMBRE } from "@/lib/marca";
 
 // next/font descarga las fuentes en el build y las sirve localmente:
 // en runtime no se necesita acceso a internet.
@@ -15,8 +17,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tesorería",
-  description: "Control de ingresos y egresos",
+  title: { default: APP_NOMBRE, template: `%s · ${APP_NOMBRE}` },
+  description: APP_DESCRIPCION,
+  applicationName: APP_NOMBRE,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -27,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}
+        <ValidacionFormularios />
       </body>
     </html>
   );

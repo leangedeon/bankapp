@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="arco" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1590f5"/>
+      <stop offset="1" stop-color="#0a4fb0"/>
+    </linearGradient>
+    <linearGradient id="cuerpo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a93ff"/>
+      <stop offset="0.55" stop-color="#0a56bd"/>
+      <stop offset="1" stop-color="#063585"/>
+    </linearGradient>
+    <linearGradient id="ola" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#0bb49c"/>
+      <stop offset="1" stop-color="#3be8d3"/>
+    </linearGradient>
+    <clipPath id="recorte"><rect x="9" y="27" width="46" height="34" rx="10"/></clipPath>
+  </defs>
+  <path d="M19.5 29V20.5a12.5 12.5 0 0 1 25 0V29" fill="none" stroke="url(#arco)" stroke-width="7"/>
+  <rect x="9" y="27" width="46" height="34" rx="10" fill="url(#cuerpo)"/>
+  <path d="M9 61C28 59.5 47 53 55 40.5V61Z" fill="url(#ola)" clip-path="url(#recorte)"/>
+  <g fill="#fff">
+    <path d="M32 32.2 42.6 37.6H21.4Z"/>
+    <rect x="21.4" y="37.6" width="21.2" height="1.8" rx=".4"/>
+    <rect x="24" y="40.4" width="3" height="8.6" rx=".6"/>
+    <rect x="30.5" y="40.4" width="3" height="8.6" rx=".6"/>
+    <rect x="37" y="40.4" width="3" height="8.6" rx=".6"/>
+    <rect x="21.4" y="50" width="21.2" height="2.2" rx=".5"/>
+  </g>
+</svg>
