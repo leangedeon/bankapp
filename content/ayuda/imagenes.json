@@ -1,19 +1,19 @@
 {
   "auditoria": {
-    "w": 983,
-    "h": 620
+    "w": 1032,
+    "h": 775
   },
   "celular": {
-    "w": 789,
-    "h": 653
+    "w": 786,
+    "h": 658
   },
   "cheque-acciones": {
     "w": 1032,
     "h": 175
   },
   "cheque-rechazar": {
-    "w": 994,
-    "h": 225
+    "w": 1032,
+    "h": 173
   },
   "cheques-lista": {
     "w": 1032,
@@ -36,68 +36,68 @@
     "h": 473
   },
   "conc-crear": {
-    "w": 982,
-    "h": 145
+    "w": 972,
+    "h": 135
   },
   "conc-cuota": {
-    "w": 1202,
-    "h": 131
+    "w": 972,
+    "h": 121
   },
   "conc-faltantes": {
-    "w": 983,
-    "h": 337
+    "w": 1008,
+    "h": 335
   },
   "conc-importar": {
-    "w": 792,
-    "h": 222
+    "w": 510,
+    "h": 390
   },
   "conc-lineas": {
-    "w": 1024,
-    "h": 820
+    "w": 1032,
+    "h": 872
   },
   "conc-lista": {
     "w": 1032,
     "h": 806
   },
   "conc-lote": {
-    "w": 986,
-    "h": 690
+    "w": 992,
+    "h": 684
   },
   "conc-revision": {
-    "w": 992,
-    "h": 629
+    "w": 1032,
+    "h": 622
   },
   "cuenta-contable": {
-    "w": 983,
-    "h": 720
+    "w": 1032,
+    "h": 858
   },
   "cuenta-contable-detalle": {
-    "w": 983,
-    "h": 592
+    "w": 1032,
+    "h": 633
   },
   "cuenta-nueva": {
-    "w": 696,
-    "h": 540
+    "w": 728,
+    "h": 550
   },
   "cuentas-contables": {
-    "w": 1024,
-    "h": 600
+    "w": 1032,
+    "h": 598
   },
   "cuota-pagar": {
-    "w": 622,
-    "h": 354
+    "w": 626,
+    "h": 346
   },
   "evolucion": {
-    "w": 1024,
-    "h": 640
+    "w": 1032,
+    "h": 761
   },
   "exportar": {
     "w": 1032,
-    "h": 290
+    "h": 270
   },
   "inicio-gestion": {
-    "w": 984,
-    "h": 636
+    "w": 1032,
+    "h": 797
   },
   "inicio-validador": {
     "w": 395,
@@ -109,63 +109,63 @@
   },
   "mov-cheque": {
     "w": 808,
-    "h": 316
+    "h": 306
   },
   "mov-cliente": {
     "w": 620,
     "h": 170
   },
   "mov-error": {
-    "w": 792,
-    "h": 430
+    "w": 1032,
+    "h": 396
   },
   "mov-ficha": {
     "w": 1032,
     "h": 860
   },
   "mov-guardado": {
-    "w": 563,
-    "h": 420
+    "w": 608,
+    "h": 497
   },
   "mov-lista": {
-    "w": 1024,
-    "h": 760
+    "w": 1032,
+    "h": 900
   },
   "mov-nuevo": {
-    "w": 792,
-    "h": 708
+    "w": 1032,
+    "h": 720
   },
   "mov-rechazado": {
-    "w": 592,
+    "w": 616,
     "h": 656
   },
   "pantalla-admin": {
     "w": 1280,
-    "h": 900
+    "h": 960
   },
   "pantalla-tesorero": {
     "w": 1280,
-    "h": 760
+    "h": 900
   },
   "pantalla-validador": {
     "w": 1280,
     "h": 760
   },
   "pend-detalle": {
-    "w": 992,
-    "h": 567
+    "w": 1032,
+    "h": 588
   },
   "pend-lista": {
-    "w": 984,
-    "h": 576
+    "w": 1032,
+    "h": 600
   },
   "pend-rechazar": {
-    "w": 984,
+    "w": 1032,
     "h": 180
   },
   "pend-seleccion": {
-    "w": 984,
-    "h": 508
+    "w": 1032,
+    "h": 525
   },
   "perfil": {
     "w": 408,
@@ -176,28 +176,28 @@
     "h": 278
   },
   "prestamo-detalle": {
-    "w": 1024,
-    "h": 820
+    "w": 1032,
+    "h": 867
   },
   "prestamo-importe": {
-    "w": 344,
-    "h": 226
+    "w": 352,
+    "h": 234
   },
   "prestamo-nuevo": {
-    "w": 984,
-    "h": 614
+    "w": 1032,
+    "h": 622
   },
   "recuperar": {
     "w": 358,
     "h": 220
   },
   "saldo-proyectado": {
-    "w": 1203,
-    "h": 486
+    "w": 1340,
+    "h": 448
   },
   "saldo-proyectado-detalle": {
-    "w": 984,
-    "h": 470
+    "w": 1008,
+    "h": 542
   },
   "seguimiento-ficha": {
     "w": 1032,
@@ -208,35 +208,35 @@
     "h": 616
   },
   "sociedad-detalle": {
-    "w": 983,
-    "h": 292
+    "w": 1032,
+    "h": 308
   },
   "sociedad-nueva": {
     "w": 472,
     "h": 248
   },
   "sociedades": {
-    "w": 984,
-    "h": 234
+    "w": 1032,
+    "h": 364
   },
   "tablero": {
-    "w": 984,
-    "h": 859
+    "w": 1032,
+    "h": 867
   },
   "tablero-posiciones": {
-    "w": 984,
-    "h": 613
+    "w": 1032,
+    "h": 660
   },
   "usuario-ficha": {
-    "w": 984,
-    "h": 779
+    "w": 1032,
+    "h": 787
   },
   "usuario-nuevo": {
-    "w": 792,
-    "h": 841
+    "w": 1032,
+    "h": 851
   },
   "usuarios": {
-    "w": 983,
-    "h": 293
+    "w": 1032,
+    "h": 301
   }
 }

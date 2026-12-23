@@ -54,7 +54,7 @@ export const CONCILIACION: Categoria = {
           pasos(
             "Entrá a la página del banco y descargá el **resumen de cuenta en PDF**. Fijate en qué carpeta queda; casi siempre es `Descargas`.",
             "En el menú, entrá a `Conciliación`.",
-            { x: "Elegí el archivo y tocá `Importar`.", img: { id: "conc-importar", alt: "Importar un extracto", marcas: ["**Archivo PDF**: tocá el botón para buscar el archivo en tu computadora. Según el navegador, dice `Elegir archivo`, `Examinar` o `Choose File`.", "**Cuenta**: dejalo en automático. El sistema la reconoce por el CBU o el número.", "**Importar**: lee el archivo. Puede tardar unos segundos."] } },
+            { x: "Elegí el archivo y tocá `Importar`.", img: { id: "conc-importar", alt: "Importar un extracto", marcas: ["**Archivo PDF**: tocá el recuadro para buscar el archivo en tu computadora, o arrastralo hasta ahí.", "**Cuenta**: dejalo en automático. El sistema la reconoce por el CBU o el número.", "**Importar**: lee el archivo. Puede tardar unos segundos."] } },
             "Se abre el extracto para que lo [revises](revisar-extracto).",
           ),
           ojo("Por ahora solo se admiten resúmenes de cuenta de **Santander**."),

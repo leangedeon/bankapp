@@ -116,8 +116,8 @@ export default async function MovimientosPage({ searchParams }: PageProps<"/movi
         </Link>
       </PageHeader>
 
-      <FiltrosAuto className="mb-4 grid grid-cols-[minmax(0,1fr)] gap-3 *:min-w-0 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 xl:items-end">
-        <div className="grid gap-1.5 xl:col-span-2">
+      <FiltrosAuto className="mb-4 grid grid-cols-[minmax(0,1fr)] gap-3 *:min-w-0 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8 2xl:items-end">
+        <div className="grid gap-1.5 lg:col-span-2">
           <Label htmlFor="cuenta">Cuenta</Label>
           <Selector id="cuenta" name="cuenta" defaultValue={f.cuenta} vacio="Todas" opciones={cuentas} />
         </div>
@@ -161,11 +161,11 @@ export default async function MovimientosPage({ searchParams }: PageProps<"/movi
           <Label htmlFor="hasta">Hasta</Label>
           <FechaInput id="hasta" name="hasta" defaultValue={f.hasta} />
         </div>
-        <div className="grid gap-1.5 sm:col-span-2 xl:col-span-5">
+        <div className="grid gap-1.5 sm:col-span-2 2xl:col-span-5">
           <Label htmlFor="q">Buscar</Label>
           <Buscador id="q" defaultValue={f.q} placeholder="Detalle, N° de cheque, recibo, orden de pago, cliente…" />
         </div>
-        <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1 sm:col-span-2 xl:col-span-3">
+        <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1 sm:col-span-2 2xl:col-span-3">
           <CheckField key={f.sinRecibo} label="Ingresos sin N° de recibo" name="sinRecibo" defaultChecked={!!f.sinRecibo} />
           <Link href="/movimientos" className="text-sm text-muted-foreground underline-offset-4 hover:underline">Limpiar filtros</Link>
         </div>
