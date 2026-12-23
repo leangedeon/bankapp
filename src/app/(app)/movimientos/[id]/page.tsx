@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth/guards";
 import { puede } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 import { fmtFecha, fmtFechaHora, fmtImporte, toInputDate, toInputImporte } from "@/lib/format";
-import { ACCION_HISTORIAL_LABEL, CAMPO_LABEL, CHEQUE_ESTADO_LABEL, CHEQUE_LABEL, MEDIO_LABEL, nombreDia, TIPO_LABEL } from "@/lib/movimientos/labels";
+import { ACCION_HISTORIAL_LABEL, CAMPO_LABEL, CHEQUE_ESTADO_LABEL, CHEQUE_LABEL, MEDIO_LABEL, MEDIOS_SIN_COMPROBANTE, nombreDia, TIPO_LABEL } from "@/lib/movimientos/labels";
 import { whereAcceso } from "@/lib/movimientos/service";
 import { idParam } from "@/lib/zod-helpers";
 import { ChequeAcciones } from "../../cheques/cheque-acciones";
@@ -31,6 +31,7 @@ export default async function MovimientoPage({ params, searchParams }: PageProps
     include: {
       cuentaMoneda: { include: { cuentaBancaria: { include: { sociedad: true } } } },
       cuentaContable: true,
+      cliente: { select: { id: true, nombre: true } },
       creadoPor: { select: { nombre: true } },
       controladoPor: { select: { nombre: true } },
       historial: { orderBy: { fecha: "desc" }, include: { usuario: { select: { nombre: true } } } },
@@ -66,9 +67,10 @@ export default async function MovimientoPage({ params, searchParams }: PageProps
     }
     if (m.fechaPagoOriginal && m.chequeEstado === "PENDIENTE") datos.push(["Vence (presentación)", fmtFecha(vencimiento(m.fechaPagoOriginal))]);
   }
-  if (m.tipo === "INGRESO" && (m.codigoCliente != null || m.numeroRecibo)) {
-    datos.push(["Código de cliente", m.codigoCliente ?? "—"]);
-    datos.push(["N° de recibo", m.numeroRecibo ?? "—"]);
+  if (m.tipo === "INGRESO" && !MEDIOS_SIN_COMPROBANTE.includes(m.medioPago)) {
+    datos.push(["Cliente", m.cliente?.nombre ?? "—"]);
+    if (m.codigoCliente != null) datos.push(["Código de cliente (anterior)", m.codigoCliente]);
+    datos.push(["N° de recibo", m.numeroRecibo ?? "Sin cargar"]);
   }
   if (m.tipo === "EGRESO" && m.numeroOrdenPago) datos.push(["N° de orden de pago", m.numeroOrdenPago]);
   if (m.detalleOriginal !== m.detalle) datos.push(["Detalle original", m.detalleOriginal]);
@@ -129,7 +131,7 @@ export default async function MovimientoPage({ params, searchParams }: PageProps
           )}
 
           {gestiona && m.medioPago === "CHEQUE" && m.chequeEstado && m.estadoControl !== "RECHAZADO" && (
-            <section className="rounded-xl border p-5">
+            <section className="rounded-xl border p-5 print:hidden">
               <h2 className="mb-1 font-medium">Cheque</h2>
               <p className="mb-3 text-xs text-muted-foreground">
                 {m.chequeEstado === "PENDIENTE"
@@ -137,6 +139,14 @@ export default async function MovimientoPage({ params, searchParams }: PageProps
                   : m.chequeEstado === "IMPUTADO"
                     ? "Ya impactó en la cuenta. Si fue un error, volvelo a cartera; si el banco lo rechazó, marcalo como rechazado."
                     : "Cheque rechazado: no cuenta en saldos ni proyecciones. Si fue un error, deshacé el rechazo."}
+                {m.chequeEstado === "RECHAZADO" && (
+                  <>
+                    {" "}
+                    <Link href={`/seguimiento-rechazados/${m.id}`} className="font-medium text-foreground underline underline-offset-4">
+                      Ver su seguimiento
+                    </Link>
+                  </>
+                )}
               </p>
               <ChequeAcciones
                 id={m.id}
@@ -149,14 +159,14 @@ export default async function MovimientoPage({ params, searchParams }: PageProps
           )}
 
           {puedeControlar && (
-            <section className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-5">
+            <section className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-5 print:hidden">
               <h2 className="mb-3 font-medium">Control</h2>
               <ControlActions id={m.id} />
             </section>
           )}
 
           {gestiona && opciones && (
-            <section>
+            <section className="print:hidden">
               <h2 className="mb-1 font-medium">Editar</h2>
               <p className="mb-4 text-xs text-muted-foreground">
                 {m.estadoControl === "APROBADO"
@@ -166,6 +176,7 @@ export default async function MovimientoPage({ params, searchParams }: PageProps
               <MovimientoForm
                 cuentas={opciones.cuentas}
                 contables={opciones.contables}
+                clientes={opciones.clientes}
                 movimiento={{
                   id: m.id,
                   estadoControl: m.estadoControl,
@@ -181,6 +192,7 @@ export default async function MovimientoPage({ params, searchParams }: PageProps
                   numeroCheque: m.numeroCheque,
                   fechaPagoOriginal: toInputDate(m.fechaPagoOriginal),
                   fechaPagoEfectiva: toInputDate(m.fechaPagoEfectiva),
+                  cliente: m.cliente,
                   codigoCliente: m.codigoCliente,
                   numeroRecibo: m.numeroRecibo,
                   numeroOrdenPago: m.numeroOrdenPago,
@@ -223,27 +235,31 @@ export default async function MovimientoPage({ params, searchParams }: PageProps
   );
 }
 
-type Nombres = { cuentas: Map<number, string>; contables: Map<number, string> };
+type Nombres = { cuentas: Map<number, string>; contables: Map<number, string>; clientes: Map<number, string> };
 
 /** Resuelve los nombres de cuentas y cuentas contables que aparecen en el historial. */
 async function nombresReferencias(cambios: unknown[]): Promise<Nombres> {
   const cIds = new Set<number>();
   const ccIds = new Set<number>();
+  const cliIds = new Set<number>();
   for (const c of cambios) {
     if (!c || typeof c !== "object") continue;
     const r = c as Record<string, { antes: unknown; despues: unknown }>;
     for (const v of [r.cuentaMonedaId?.antes, r.cuentaMonedaId?.despues]) if (typeof v === "number") cIds.add(v);
     for (const v of [r.cuentaContableId?.antes, r.cuentaContableId?.despues]) if (typeof v === "number") ccIds.add(v);
+    for (const v of [r.clienteId?.antes, r.clienteId?.despues]) if (typeof v === "number") cliIds.add(v);
   }
-  const [cuentas, contables] = await Promise.all([
+  const [cuentas, contables, clientes] = await Promise.all([
     cIds.size
       ? db.cuentaMoneda.findMany({ where: { id: { in: [...cIds] } }, include: { cuentaBancaria: true } })
       : [],
     ccIds.size ? db.cuentaContable.findMany({ where: { id: { in: [...ccIds] } } }) : [],
+    cliIds.size ? db.cliente.findMany({ where: { id: { in: [...cliIds] } } }) : [],
   ]);
   return {
     cuentas: new Map(cuentas.map((c) => [c.id, `${c.cuentaBancaria.banco} ${c.cuentaBancaria.numero} ${c.moneda}`])),
     contables: new Map(contables.map((c) => [c.id, `${c.codigo} · ${c.descripcion}`])),
+    clientes: new Map(clientes.map((c) => [c.id, c.nombre])),
   };
 }
 
@@ -251,6 +267,7 @@ function mostrar(campo: string, v: unknown, n: Nombres, moneda: "ARS" | "USD"): 
   if (v === null || v === undefined || v === "") return "—";
   if (campo === "cuentaMonedaId") return n.cuentas.get(v as number) ?? `#${v}`;
   if (campo === "cuentaContableId") return n.contables.get(v as number) ?? `#${v}`;
+  if (campo === "clienteId") return n.clientes.get(v as number) ?? `#${v}`;
   if (campo === "importe") return fmtImporte(String(v), moneda);
   if (campo === "medioPago") return MEDIO_LABEL[v as keyof typeof MEDIO_LABEL] ?? String(v);
   if (campo === "chequeEstado") return CHEQUE_ESTADO_LABEL[v as keyof typeof CHEQUE_ESTADO_LABEL] ?? String(v);

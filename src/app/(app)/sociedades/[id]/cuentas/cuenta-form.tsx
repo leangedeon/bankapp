@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { confirmable } from "@/components/aviso-critico";
 import { ActionForm, CheckField, FechaField, Field, FormMessage, SubmitButton } from "@/components/form";
 import { initialFormState } from "@/lib/forms";
 import { guardarCuenta } from "../../actions";
@@ -19,7 +20,7 @@ type Cuenta = {
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 export function CuentaForm({ sociedadId, cuenta }: { sociedadId: number; cuenta?: Cuenta }) {
-  const [state, action] = useActionState(guardarCuenta, initialFormState);
+  const [state, action] = useActionState(confirmable(guardarCuenta), initialFormState);
   return (
     <ActionForm action={action} className="grid max-w-2xl gap-6">
       <FormMessage state={state} />

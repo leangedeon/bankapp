@@ -1,11 +1,21 @@
 import type { z } from "zod";
 
+/** Aviso que exige una confirmación consciente antes de repetir la acción (ver src/lib/cierre.ts). */
+export type AvisoCritico = {
+  titulo: string;
+  texto: string;
+  detalles: { titulo: string; texto: string }[];
+  casilla: string;
+  boton: string;
+};
+
 /** Estado estándar que devuelven las server actions usadas con useActionState. */
 export type FormState = {
   ok?: boolean;
   message?: string;
   error?: string;
   fieldErrors?: Record<string, string[] | undefined>;
+  critico?: AvisoCritico;
 };
 
 export const initialFormState: FormState = {};

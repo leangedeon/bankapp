@@ -90,22 +90,27 @@ export const CONSULTAS: Categoria = {
     {
       slug: "evolucion-saldos",
       titulo: "Evolución de saldos",
-      resumen: "Un gráfico con el saldo de cada día.",
-      claves: "grafico historico linea tiempo comparar meses",
+      resumen: "Un gráfico de barras con el saldo, hasta hoy y hacia adelante.",
+      claves: "grafico historico barras tiempo comparar meses futuro proyeccion compromisos cuotas",
       pantalla: { href: "/consultas/evolucion", nombre: "Evolución de saldos" },
       para: PARA,
       secciones: [
         sec("pantalla", "Cómo leerlo", [
           img("evolucion", "Evolución de saldos", [
             "**Filtros**: fechas, empresas y cuentas. En empresas y cuentas, tocá `Aplicar` para confirmar.",
-            "**Rápido**: atajos para ver los últimos 30 o 90 días, 6 meses o 1 año.",
-            "**Gráfico**: cada línea es una cuenta. Si sube, hay más plata. Pasá el mouse para ver los importes de cada día.",
-            "**Ver datos en tabla**: los mismos números, en una lista.",
+            "**Rápido**: atajos para ver los últimos días o los próximos, hasta 2 años adelante.",
+            "**Gráfico**: cada color es una cuenta y cada barra, su saldo al cierre del día, la semana, el mes o el trimestre (según el rango elegido). Más alta, más plata. Pasá el mouse para ver los importes.",
+            "**Ver datos de cada día en tabla**: el saldo día por día, en una lista.",
           ]),
         ]),
         sec("ver-por", "Ver por cuenta, empresa o total", [
-          tabla(["Ver por", "Muestra"], ["Cuenta", "Una línea por cada cuenta del banco."], ["Sociedad", "Una línea por empresa, sumando sus cuentas."], ["Total", "Una sola línea con todo junto."]),
-          ojo("Solo muestra el pasado, hasta hoy. Para el futuro, usá [Saldo proyectado](saldo-proyectado)."),
+          tabla(["Ver por", "Muestra"], ["Cuenta", "Una barra por cada cuenta del banco."], ["Sociedad", "Una barra por empresa, sumando sus cuentas."], ["Total", "Una sola barra con todo junto."]),
+          ojo("Pesos y dólares van siempre en gráficos separados: no se suman."),
+        ]),
+        sec("futuro", "Ver el futuro", [
+          p("Hasta hoy, las barras son llenas y muestran el saldo real. Después de hoy son más claras, con borde, y muestran el saldo proyectado: suma las cuotas de los compromisos, los cheques en cartera, los movimientos futuros y los pendientes de control."),
+          dato("Lo que tiene fecha pasada y todavía no pasó por el banco se descuenta o suma mañana, el primer día proyectado."),
+          consejo("Para ver qué compone el número de una fecha, usá [Saldo proyectado](saldo-proyectado)."),
         ]),
       ],
       ver: ["saldo-proyectado"],

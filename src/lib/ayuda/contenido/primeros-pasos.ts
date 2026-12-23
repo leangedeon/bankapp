@@ -232,6 +232,29 @@ export const PRIMEROS_PASOS: Categoria = {
       ver: ["rutina-diaria"],
     },
     {
+      slug: "imprimir-exportar",
+      titulo: "Imprimir o guardar en PDF o Excel",
+      resumen: "Sacar cualquier pantalla del sistema.",
+      claves: "imprimir impresora exportar descargar bajar pdf excel planilla reporte listado xlsx",
+      secciones: [
+        sec("como", "Cómo se hace", [
+          p("Todas las pantallas tienen tres botones arriba a la derecha:"),
+          img("exportar", "Botones para imprimir y exportar", [
+            "**Imprimir**: abre la impresión del navegador, sin el menú ni los botones.",
+            "**PDF**: descarga un archivo listo para mandar o archivar.",
+            "**Excel**: descarga una planilla, con los importes y las fechas listos para sumar y ordenar.",
+          ]),
+          lista(
+            "Sale **lo que estás viendo**, con los filtros que hayas elegido.",
+            "El PDF y el Excel traen **todas las filas** del filtro, aunque en la pantalla estén repartidas en varias páginas. La impresión trae solo la página que se ve.",
+            "Los gráficos salen al imprimir. En el PDF y el Excel van sus datos, en una tabla.",
+          ),
+          consejo("Para sacar un listado corto, primero filtrá y después exportá."),
+        ]),
+      ],
+      ver: ["buscar-movimientos"],
+    },
+    {
       slug: "tu-rol",
       titulo: "Qué puede hacer cada rol",
       resumen: "Tu rol define qué pantallas ves y qué podés hacer.",
@@ -253,13 +276,15 @@ export const PRIMEROS_PASOS: Categoria = {
             "Compara el sistema con el banco: la [conciliación](conciliacion-como-funciona).",
             "Consulta saldos y proyecciones.",
             "También puede aprobar y rechazar movimientos.",
-            "Puede ver las sociedades y cuentas, pero no crearlas.",
+            "Hace el seguimiento de los [cheques rechazados](seguimiento-rechazados).",
+            "Fija la [fecha de cierre](fecha-de-cierre) de cada cuenta.",
+            "Puede ver las sociedades, las cuentas y las cuentas contables, pero no crearlas.",
           ),
         ], ["TESORERO", "ADMINISTRADOR"]),
         sec("administrador", "Administrador", [
           p("Es la persona **responsable del sistema**. Puede hacer todo lo anterior en todas las cuentas y, además:"),
           lista(
-            "Crea [sociedades y cuentas bancarias](crear-sociedad).",
+            "Crea [sociedades y cuentas bancarias](crear-sociedad), y [cuentas contables](cuentas-contables).",
             "Crea [usuarios](crear-usuario), elige su rol y las cuentas que ven.",
             "Consulta la [auditoría](auditoria) y la [configuración](configuracion).",
           ),
@@ -299,6 +324,7 @@ export const PRIMEROS_PASOS: Categoria = {
             "[Importá el extracto](importar-extracto).",
             "[Revisalo y confirmalo](revisar-extracto).",
             "[Conciliá las líneas](conciliar-lineas) hasta que no quede ninguna pendiente.",
+            "Cuando esté todo bien, [fijá la fecha de cierre](fecha-de-cierre).",
           ),
         ], ["TESORERO", "ADMINISTRADOR"]),
         sec("administrador", "Si administrás el sistema", [
@@ -341,6 +367,8 @@ export const PRIMEROS_PASOS: Categoria = {
             ["Cheque físico", "El cheque en papel."],
             ["eCheq", "El cheque electrónico, que se maneja desde el banco por internet."],
             ["En cartera", "Un cheque que todavía no se cobró ni se pagó en el banco."],
+            ["Fecha de cierre", "El día hasta el que la conciliación ya se controló y está bien."],
+            ["Nota de débito interna", "El documento propio con el que se registra un cheque rechazado."],
             ["Imputar un cheque", "Avisarle al sistema que el banco ya lo pagó o lo acreditó, y qué día."],
             ["Compromiso", "Un pago previsto en cuotas: un préstamo, un leasing u otro."],
             ["Leasing", "Un alquiler con opción a compra, que se paga en cuotas."],

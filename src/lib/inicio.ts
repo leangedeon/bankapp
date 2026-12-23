@@ -80,7 +80,7 @@ export async function avisosInicio(user: SessionUser): Promise<Aviso[]> {
     avisos.push({
       clave: `cheques-${tipo}`,
       texto: `Cheques ${recibidos ? "recibidos" : "emitidos"}: ${[vencidos && n(vencidos, "vencido", "vencidos"), porVencer && `${porVencer} por vencer`].filter(Boolean).join(" y ")}`,
-      detalle: `Siguen en cartera. Vencen a los ${DIAS_PLAZO_CHEQUE} días de su fecha de pago${porVencer ? ` (por vencer: en ${DIAS_ALERTA} días o menos)` : ""}`,
+      detalle: `Siguen en cartera. Vencen a los ${DIAS_PLAZO_CHEQUE} días de su fecha de pago${porVencer ? ` (por vencer: faltan ${DIAS_ALERTA * 24} hs o menos)` : ""}`,
       href: `/cheques?vista=${recibidos ? "recibidos" : "emitidos"}`,
       urgente: vencidos > 0,
     });

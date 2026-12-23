@@ -233,3 +233,59 @@
     cursor: not-allowed;
   }
 }
+
+/* Impresión: solo el contenido de la pantalla, en A4 apaisada, con todas las columnas. */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+  html {
+    font-size: 12px;
+  }
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  main {
+    padding: 0 !important;
+  }
+  /* Botones, filtros y columnas de acciones no van en papel. */
+  main button,
+  main [class~="group/button"],
+  main input[type="checkbox"],
+  form[data-filtros],
+  main nav,
+  th[data-no-exportar] {
+    display: none !important;
+  }
+  .overflow-x-auto,
+  .overflow-y-auto,
+  .overflow-hidden {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  .sticky {
+    position: static !important;
+  }
+  /* Las columnas que se ocultan en pantallas chicas entran todas. */
+  th[class*=":table-cell"],
+  td[class*=":table-cell"] {
+    display: table-cell !important;
+  }
+  td [class*="xl:hidden"] {
+    display: none !important;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr,
+  li,
+  figure {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

@@ -41,7 +41,7 @@ export const MOVIMIENTOS: Categoria = {
                   "**Importe**: la cantidad, sin el signo $. Siempre en positivo, aunque sea un egreso.",
                   "**Detalle**: una descripción corta y clara. Por ejemplo: `Pago Transportes Luján - fletes diciembre`.",
                   "**Medio de pago**: cómo se pagó. Según lo que elijas, cambian los datos que se piden.",
-                  "**Comprobante**: el número de orden de pago, o el cliente y el recibo si es un ingreso.",
+                  "**Comprobante**: el número de orden de pago. Si es un ingreso, el [cliente](medios-de-pago#cliente) y el recibo.",
                   "**Observaciones**: cualquier aclaración. Es opcional.",
                 ],
               },
@@ -86,7 +86,22 @@ export const MOVIMIENTOS: Categoria = {
           ),
         ]),
         sec("comprobante", "Qué comprobante pide", [
-          lista("**Si es un egreso**: el número de **orden de pago**.", "**Si es un ingreso**: el **código de cliente** (solo números) y el número de **recibo**."),
+          lista("**Si es un egreso**: el número de **orden de pago**.", "**Si es un ingreso**: el **cliente** y el número de **recibo**. El recibo se puede dejar para después."),
+        ]),
+        sec("cliente", "Elegir o crear el cliente", [
+          pasos(
+            "En `Cliente`, empezá a escribir el nombre. No importan los acentos ni las mayúsculas.",
+            { x: "Si aparece en la lista, elegilo. Si no existe, tocá `Crear`: queda guardado para la próxima vez.", img: { id: "mov-cliente", alt: "Buscador de clientes", marcas: ["**Cliente**: escribí una parte del nombre.", "**Crear**: aparece solo si no hay uno igual."] } },
+          ),
+          ojo("Antes de crear uno, fijate si ya está en la lista con otro nombre parecido."),
+        ]),
+        sec("recibo", "Si todavía no tenés el recibo", [
+          p("Guardá el ingreso sin el número. Después lo podés completar de dos maneras:"),
+          lista(
+            "**Al conciliar**: junto al botón `Vincular` hay un lugar para escribirlo.",
+            "**Más adelante**: abrí el movimiento y completalo en `Editar`, o usá `Cargar recibo` en las líneas ya conciliadas del extracto.",
+          ),
+          consejo("Para ver los que faltan, en `Movimientos` marcá `Ingresos sin N° de recibo`."),
         ]),
         sec("cheque", "Cargar un cheque", [
           p("Al elegir `Cheque` aparecen más campos:"),
@@ -125,6 +140,7 @@ export const MOVIMIENTOS: Categoria = {
             ["Los cobros de este mes", "En `Tipo` elegí Ingresos y en `Desde` poné el primer día del mes."],
             ["Lo que falta aprobar", "En `Estado` elegí Pendientes."],
             ["Un cheque por su número", "Escribí el número en `Buscar`."],
+            ["Los cobros a los que les falta el recibo", "Marcá `Ingresos sin N° de recibo`."],
           ),
           consejo("Podés combinar varios filtros a la vez. Si no aparece nada, quitá alguno."),
         ]),
@@ -154,6 +170,7 @@ export const MOVIMIENTOS: Categoria = {
             "El **detalle original** y la **fecha de pago original** de un cheque se conservan siempre, aunque los cambies.",
           ),
           ojo("Cambiar el importe de un movimiento aprobado cambia el saldo de la cuenta en el acto. Hacelo solo si tenés el comprobante a la vista."),
+          ojo("Si aparece un **cartel rojo**, el movimiento está en un período que ya se concilió y se cerró. Leelo antes de seguir: [qué es la fecha de cierre](fecha-de-cierre)."),
         ]),
         sec("borrar", "¿Se puede borrar un movimiento?", [
           p("No. Los movimientos no se borran, para que siempre quede registro de lo que pasó."),
@@ -169,16 +186,16 @@ export const MOVIMIENTOS: Categoria = {
       slug: "corregir-rechazado",
       titulo: "Corregir un movimiento rechazado",
       resumen: "Qué hacer cuando alguien rechaza algo que cargaste.",
-      claves: "rechazo reenviar control motivo mail devolver",
+      claves: "rechazo reenviar control motivo devolver",
       pantalla: { href: "/movimientos?estado=RECHAZADO", nombre: "los rechazados" },
       para: PARA,
       secciones: [
         sec("que-pasa", "Por qué pasa", [
-          p("Quien controla encontró un error. El movimiento no se pierde: queda guardado, sin sumar al saldo, hasta que lo corrijas. Si lo cargaste vos, te llega un email con el motivo."),
+          p("Quien controla encontró un error. El movimiento no se pierde: queda guardado, sin sumar al saldo, hasta que lo corrijas. Lo vas a ver avisado en [Inicio](inicio), con el motivo en su ficha."),
         ]),
         sec("pasos", "Paso a paso", [
           pasos(
-            "Abrí el movimiento desde el email o desde el aviso de [Inicio](inicio). También podés ir a `Movimientos` y elegir Rechazados en `Estado`.",
+            "Abrí el movimiento desde el aviso de [Inicio](inicio). También podés ir a `Movimientos` y elegir Rechazados en `Estado`.",
             {
               x: "Leé el motivo.",
               img: {

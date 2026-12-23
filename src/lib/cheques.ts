@@ -2,14 +2,15 @@ import "server-only";
 import { db } from "@/lib/db";
 import { audit, diff } from "@/lib/audit";
 import type { SessionUser } from "@/lib/auth/session";
+import { fechasImputacion, verificarCierre } from "@/lib/cierre";
 import { hoyISO } from "@/lib/movimientos/labels";
 import { MovimientoError, movimientoConAcceso, whereAcceso } from "@/lib/movimientos/service";
 import type { Prisma } from "@/generated/prisma/client";
 
 /** Días que tiene un cheque para presentarse después de su fecha de pago. */
 export const DIAS_PLAZO_CHEQUE = 30;
-/** A partir de cuántos días restantes se marca "por vencer". */
-export const DIAS_ALERTA = 7;
+/** A partir de cuántos días restantes se marca "por vencer" (48 horas antes). */
+export const DIAS_ALERTA = 2;
 
 const DIA_MS = 86_400_000;
 
@@ -52,9 +53,9 @@ export type ResumenSociedad = {
 };
 
 /** Cantidad e importe de cheques en cartera por sociedad (lo usa también el tablero). */
-export async function resumenCartera(user: SessionUser): Promise<ResumenSociedad[]> {
+export async function resumenCartera(user: SessionUser, filtro: Prisma.MovimientoWhereInput = {}): Promise<ResumenSociedad[]> {
   const cheques = await db.movimiento.findMany({
-    where: await whereCartera(user),
+    where: { AND: [await whereCartera(user), filtro] },
     select: {
       tipo: true,
       importe: true,
@@ -77,6 +78,41 @@ export async function resumenCartera(user: SessionUser): Promise<ResumenSociedad
   return [...porSociedad.values()].sort((a, b) => a.sociedad.localeCompare(b.sociedad));
 }
 
+/**
+ * Cheques que estaban (o van a estar) en cartera al cierre de un día.
+ * - Hacia atrás se reconstruye: ya había entrado y todavía no se había
+ *   acreditado, debitado ni rechazado.
+ * - Hacia adelante se proyecta: los que hoy están en cartera, menos los que se
+ *   cobran o pagan hasta ese día. Los que ya pasaron su fecha de pago y siguen
+ *   sin imputar se mantienen, porque no tienen día previsto.
+ */
+export async function carteraAl(user: SessionUser, dia: Date, filtro: Prisma.MovimientoWhereInput) {
+  const hoy = new Date(`${hoyISO()}T00:00:00Z`);
+  const cheques = await db.movimiento.findMany({
+    where: { AND: [await whereAcceso(user), filtro, { medioPago: "CHEQUE", estadoControl: { not: "RECHAZADO" }, fecha: { lte: dia } }] },
+    include: {
+      ...INCLUIR_CHEQUE,
+      historial: { where: { accion: { in: ["CHEQUE_IMPUTADO", "CONCILIACION", "CHEQUE_A_CARTERA"] } }, orderBy: { id: "desc" }, take: 1, select: { accion: true } },
+    },
+    orderBy: [{ fechaPagoEfectiva: "asc" }, { id: "asc" }],
+  });
+  return cheques.filter((c) => {
+    const pago = c.fechaPagoEfectiva;
+    if (c.chequeEstado === "PENDIENTE") return !(pago && pago > hoy && pago <= dia);
+    if (c.chequeEstado === "IMPUTADO") return !!pago && pago > dia;
+    // Rechazado: salió de cartera al depositarse, si llegó a imputarse, o el día del rechazo.
+    const imputado = c.historial[0] && c.historial[0].accion !== "CHEQUE_A_CARTERA";
+    const salida = imputado && pago ? pago : c.chequeRechazadoEn;
+    return !!salida && salida > dia;
+  });
+}
+
+/** Lo que muestran los listados de cheques. */
+export const INCLUIR_CHEQUE = {
+  cliente: { select: { nombre: true } },
+  cuentaMoneda: { include: { cuentaBancaria: { include: { sociedad: { select: { nombre: true } } } } } },
+} satisfies Prisma.MovimientoInclude;
+
 async function chequeConAcceso(user: SessionUser, id: number) {
   const m = await movimientoConAcceso(user, id);
   if (m.medioPago !== "CHEQUE") throw new MovimientoError("El movimiento no es un cheque.");
@@ -97,6 +133,7 @@ export async function imputarCheque(user: SessionUser, id: number, fecha: Date) 
   validarFecha(fecha, m.fechaPagoOriginal);
   const datos = { chequeEstado: "IMPUTADO" as const, fechaPagoEfectiva: fecha };
   const cambios = diff(m, datos);
+  await verificarCierre([{ cuentaMonedaId: m.cuentaMonedaId, fechas: [fecha] }]);
   await db.$transaction(async (tx) => {
     await tx.movimiento.update({ where: { id }, data: datos });
     await tx.movimientoHistorial.create({ data: { movimientoId: id, usuarioId: user.id, accion: "CHEQUE_IMPUTADO", cambios } });
@@ -128,6 +165,7 @@ export async function volverACartera(user: SessionUser, id: number) {
   const m = await chequeConAcceso(user, id);
   if (m.chequeEstado === "PENDIENTE") throw new MovimientoError("El cheque ya está en cartera.");
   const datos = { chequeEstado: "PENDIENTE" as const, chequeRechazadoEn: null, chequeMotivo: null };
+  await verificarCierre([{ cuentaMonedaId: m.cuentaMonedaId, fechas: fechasImputacion(m) }]);
   const cambios = diff(m, datos);
   await db.$transaction(async (tx) => {
     await tx.movimiento.update({ where: { id }, data: datos });
@@ -149,6 +187,7 @@ export async function rechazarCheque(user: SessionUser, id: number, fecha: Date,
   }
   if (!motivo.trim()) throw new MovimientoError("Indicá el motivo del rechazo.");
   const datos = { chequeEstado: "RECHAZADO" as const, chequeRechazadoEn: fecha, chequeMotivo: motivo.trim() };
+  await verificarCierre([{ cuentaMonedaId: m.cuentaMonedaId, fechas: fechasImputacion(m) }]);
   const cambios = diff(m, datos);
   await db.$transaction(async (tx) => {
     await tx.movimiento.update({ where: { id }, data: datos });

@@ -36,6 +36,7 @@ export const CONCILIACION: Categoria = {
             "**Cuenta**: tocala para abrir el extracto.",
             "**Saldos**: `Cierran` si las cuentas dan bien.",
             "**Conciliación**: cuántas líneas están resueltas.",
+            "**Empresa**: para ver solo los extractos de una.",
           ]),
         ]),
       ],
@@ -125,7 +126,7 @@ export const CONCILIACION: Categoria = {
           p("Por cada línea que queda, preguntate: **¿esto ya está cargado en el sistema?**"),
           tabla(
             ["Situación", "Qué tocar"],
-            ["Sí, y es el que sugiere", "`Vincular`"],
+            ["Sí, y es el que sugiere", "`Vincular`. Si es un ingreso sin recibo, podés escribir el número ahí mismo"],
             ["Sí, pero es otro", "`Vincular con #` y escribí el número del movimiento"],
             ["No está cargado", "`Crear movimiento`"],
             ["Es la cuota de un préstamo", "[`Pagar cuota`](cuota-desde-extracto)"],
@@ -163,6 +164,38 @@ export const CONCILIACION: Categoria = {
         sec("terminado", "¿Cuándo terminé?", [p("Cuando la vista `Pendientes` queda en cero."), consejo("Al conciliar, la fecha del movimiento pasa a ser la del banco. Es correcto: así los saldos coinciden con la realidad.")]),
       ],
       ver: ["cuota-desde-extracto", "imputar-cheque"],
+    },
+    {
+      slug: "fecha-de-cierre",
+      titulo: "La fecha de cierre y el cartel rojo",
+      resumen: "Marcar hasta qué día la conciliación ya está controlada.",
+      claves: "cerrar periodo mes bloqueo critico rojo aviso cartel advertencia confirmar modificar conciliado",
+      pantalla: PANTALLA,
+      para: PARA,
+      secciones: [
+        sec("que-es", "Qué es", [
+          p("Es el día hasta el que la conciliación de una cuenta **ya se controló y está bien**. La fijan un administrador o un tesorero, cuenta por cuenta."),
+        ]),
+        sec("fijar", "Fijarla", [
+          pasos(
+            "En el menú, entrá a `Conciliación`.",
+            { x: "En `Fecha de cierre`, marcá las cuentas, elegí el día y tocá `Guardar fecha`.", img: { id: "cierre-fijar", alt: "Fijar la fecha de cierre", marcas: ["**Cuentas**: marcá una, varias o todas.", "**Cerrar hasta el**: el último día controlado.", "**Guardar fecha**"] } },
+          ),
+          p("Para moverla, repetí los pasos con otro día. Para sacarla, marcá la cuenta y tocá `Quitar cierre`. Al sacarla o llevarla para atrás, el sistema también pide confirmación con el cartel rojo."),
+        ]),
+        sec("cartel", "El cartel rojo", [
+          p("Si alguien quiere cambiar algo de esa fecha para atrás, el sistema lo frena con un cartel rojo:"),
+          img("cierre-aviso", "Aviso de cambio en un período cerrado", [
+            "**Qué se va a tocar**: la cuenta, hasta cuándo está cerrada y qué día afecta el cambio.",
+            "**Casilla**: hay que marcarla para poder seguir.",
+            "**Cancelar**: no cambia nada. Es lo mejor ante la duda.",
+            "**Modificar igual**: hace el cambio y lo deja registrado a tu nombre en la auditoría.",
+          ]),
+          ojo("Si seguís, el saldo del sistema puede dejar de coincidir con el del banco en un período que ya estaba bien."),
+          dato("Completar un número de recibo que estaba vacío no muestra el cartel: no cambia ningún saldo."),
+        ]),
+      ],
+      ver: ["conciliar-lineas", "ver-editar-movimiento"],
     },
     {
       slug: "cuota-desde-extracto",

@@ -9,7 +9,9 @@ export type Permiso =
   | "auditoria.ver"
   | "estructura.gestionar" // crear/editar sociedades y cuentas bancarias
   | "estructura.ver"
-  | "cuentasContables.gestionar"
+  | "cuentasContables.ver"
+  | "cuentasContables.gestionar" // crear/editar: solo el administrador
+  | "conciliacion.cerrar" // fijar la fecha de cierre
   | "movimientos.gestionar"
   | "pendientes.validar"
   | "tablero.ver"
@@ -20,7 +22,9 @@ const MATRIZ: Record<Permiso, Rol[]> = {
   "auditoria.ver": ["ADMINISTRADOR"],
   "estructura.gestionar": ["ADMINISTRADOR"],
   "estructura.ver": ["ADMINISTRADOR", "TESORERO"],
-  "cuentasContables.gestionar": ["ADMINISTRADOR", "TESORERO"],
+  "cuentasContables.ver": ["ADMINISTRADOR", "TESORERO"],
+  "cuentasContables.gestionar": ["ADMINISTRADOR"],
+  "conciliacion.cerrar": ["ADMINISTRADOR", "TESORERO"],
   "movimientos.gestionar": ["ADMINISTRADOR", "TESORERO"],
   "pendientes.validar": ["ADMINISTRADOR", "TESORERO", "VALIDADOR"],
   "tablero.ver": ["ADMINISTRADOR", "TESORERO"],

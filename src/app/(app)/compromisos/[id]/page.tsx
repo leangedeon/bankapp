@@ -7,6 +7,7 @@ import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components
 import { requirePermiso } from "@/lib/auth/guards";
 import { ESTADO_COMPROMISO_LABEL, TIPO_COMPROMISO_LABEL } from "@/lib/compromisos/calendario";
 import { whereCompromisoAcceso } from "@/lib/compromisos/service";
+import { opcionesClientes } from "@/lib/clientes";
 import { db } from "@/lib/db";
 import { fmtFecha, fmtImporte, toInputDate, toInputImporte } from "@/lib/format";
 import { hoyISO, MEDIO_LABEL } from "@/lib/movimientos/labels";
@@ -21,6 +22,7 @@ export default async function CompromisoPage({ params, searchParams }: PageProps
   if (!id.success) notFound();
   const { creado } = await searchParams;
 
+  const clientes = await opcionesClientes();
   const c = await db.compromiso.findFirst({
     where: { id: id.data, ...(await whereCompromisoAcceso(user)) },
     include: {
@@ -110,7 +112,7 @@ export default async function CompromisoPage({ params, searchParams }: PageProps
               </TableHeader>
               <TableBody>
                 {cuotas.map((q) => (
-                  <CuotaFila key={q.id} cuota={q} compromisoId={c.id} activo={activo} tipoMovimiento={c.tipoMovimiento} medioPago={c.medioPago} />
+                  <CuotaFila key={q.id} cuota={q} compromisoId={c.id} activo={activo} tipoMovimiento={c.tipoMovimiento} medioPago={c.medioPago} clientes={clientes} />
                 ))}
               </TableBody>
             </Table>

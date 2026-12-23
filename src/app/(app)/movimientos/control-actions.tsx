@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { confirmable } from "@/components/aviso-critico";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { initialFormState } from "@/lib/forms";
@@ -8,8 +9,8 @@ import { aprobar, rechazar, reenviar } from "./actions";
 
 /** Aprobar / rechazar un movimiento pendiente. */
 export function ControlActions({ id, compacto = false }: { id: number; compacto?: boolean }) {
-  const [aState, aAction] = useActionState(aprobar, initialFormState);
-  const [rState, rAction] = useActionState(rechazar, initialFormState);
+  const [aState, aAction] = useActionState(confirmable(aprobar), initialFormState);
+  const [rState, rAction] = useActionState(confirmable(rechazar), initialFormState);
   const [rechazando, setRechazando] = useState(false);
 
   return (
@@ -55,7 +56,7 @@ export function ControlActions({ id, compacto = false }: { id: number; compacto?
 }
 
 export function ReenviarAction({ id }: { id: number }) {
-  const [state, action] = useActionState(reenviar, initialFormState);
+  const [state, action] = useActionState(confirmable(reenviar), initialFormState);
   return (
     <div className="grid gap-2">
       <FormMessage state={state} />

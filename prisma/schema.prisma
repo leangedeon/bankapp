@@ -43,6 +43,10 @@ model Usuario {
   lineasConciliadas      ExtractoLinea[]
   movimientosControlados Movimiento[]          @relation("MovimientoControlador")
   historialMovimientos   MovimientoHistorial[]
+  clientesCreados        Cliente[]
+  cierresFijados         CuentaMoneda[]
+  seguimientosCerrados   ChequeSeguimiento[]
+  notasCheques           ChequeNota[]
 
   @@map("usuarios")
 }
@@ -129,13 +133,19 @@ model CuentaBancaria {
 // Cada cuenta bancaria tiene una o dos: pesos y/o dólares.
 // Es la unidad sobre la que se registran movimientos y se dan permisos.
 model CuentaMoneda {
-  id                Int      @id @default(autoincrement())
-  cuentaBancariaId  Int      @map("cuenta_bancaria_id")
+  id                Int       @id @default(autoincrement())
+  cuentaBancariaId  Int       @map("cuenta_bancaria_id")
   moneda            Moneda
-  saldoInicial      Decimal  @default(0) @map("saldo_inicial") @db.Decimal(18, 2)
-  fechaSaldoInicial DateTime @default(now()) @map("fecha_saldo_inicial") @db.Date
-  activa            Boolean  @default(true)
+  saldoInicial      Decimal   @default(0) @map("saldo_inicial") @db.Decimal(18, 2)
+  fechaSaldoInicial DateTime  @default(now()) @map("fecha_saldo_inicial") @db.Date
+  activa            Boolean   @default(true)
+  // Hasta esta fecha (inclusive) la conciliación se dio por correcta: cambiar
+  // algo de ahí para atrás exige una confirmación explícita (src/lib/cierre.ts).
+  fechaCierre       DateTime? @map("fecha_cierre") @db.Date
+  cierrePorId       Int?      @map("cierre_por_id")
+  cierreEn          DateTime? @map("cierre_en")
 
+  cierrePor      Usuario?        @relation(fields: [cierrePorId], references: [id], onDelete: SetNull)
   cuentaBancaria CuentaBancaria  @relation(fields: [cuentaBancariaId], references: [id])
   accesos        UsuarioAcceso[]
   movimientos    Movimiento[]
@@ -158,6 +168,23 @@ model CuentaContable {
   compromisos Compromiso[]
 
   @@map("cuentas_contables")
+}
+
+// ───────────── Clientes ─────────────
+
+model Cliente {
+  id          Int      @id @default(autoincrement())
+  nombre      String
+  // Nombre sin acentos, espacios, puntos ni mayúsculas: evita duplicados
+  // ("Almacén El Trébol S.A." = "almacen el trebol sa").
+  clave       String   @unique
+  creadoEn    DateTime @default(now()) @map("creado_en")
+  creadoPorId Int?     @map("creado_por_id")
+
+  creadoPor   Usuario?     @relation(fields: [creadoPorId], references: [id], onDelete: SetNull)
+  movimientos Movimiento[]
+
+  @@map("clientes")
 }
 
 // ───────────── Movimientos ─────────────
@@ -214,7 +241,9 @@ model Movimiento {
   chequeRechazadoEn DateTime?     @map("cheque_rechazado_en") @db.Date
   chequeMotivo      String?       @map("cheque_motivo_rechazo")
 
-  // Ingreso → cliente + recibo. Egreso → orden de pago.
+  // Ingreso → cliente + recibo (el recibo se puede completar después). Egreso → orden de pago.
+  clienteId       Int?    @map("cliente_id")
+  // Dato anterior a la tabla de clientes: se conserva y se muestra, pero ya no se carga.
   codigoCliente   Int?    @map("codigo_cliente")
   numeroRecibo    String? @map("numero_recibo")
   numeroOrdenPago String? @map("numero_orden_pago")
@@ -236,16 +265,20 @@ model Movimiento {
 
   cuentaMoneda   CuentaMoneda          @relation(fields: [cuentaMonedaId], references: [id])
   cuentaContable CuentaContable        @relation(fields: [cuentaContableId], references: [id])
+  cliente        Cliente?              @relation(fields: [clienteId], references: [id])
   creadoPor      Usuario               @relation("MovimientoCreador", fields: [creadoPorId], references: [id])
   controladoPor  Usuario?              @relation("MovimientoControlador", fields: [controladoPorId], references: [id])
   historial      MovimientoHistorial[]
   cuota          Cuota?
   lineaExtracto  ExtractoLinea?
+  seguimiento    ChequeSeguimiento?
+  notasCheque    ChequeNota[]
 
   @@index([cuentaMonedaId, fecha])
   @@index([estadoControl, cuentaMonedaId])
   @@index([cuentaContableId, fecha])
   @@index([chequeEstado, fechaPagoEfectiva])
+  @@index([clienteId])
   @@map("movimientos")
 }
 
@@ -283,6 +316,47 @@ model MovimientoHistorial {
 
   @@index([movimientoId, fecha])
   @@map("movimiento_historial")
+}
+
+// ───────────── Seguimiento de cheques rechazados ─────────────
+
+/// Gestión posterior al rechazo de un cheque. La fila se crea al cargar el
+/// primer dato: un cheque rechazado sin fila tiene el seguimiento abierto.
+model ChequeSeguimiento {
+  movimientoId       Int       @id @map("movimiento_id")
+  // A quién se le entregó el cheque, si no surge del movimiento de egreso.
+  entregadoA         String?   @map("entregado_a")
+  fechaEntrega       DateTime? @map("fecha_entrega") @db.Date
+  notaDebitoNumero   String?   @map("nota_debito_numero")
+  notaDebitoFecha    DateTime? @map("nota_debito_fecha") @db.Date
+  fechaPagoProveedor DateTime? @map("fecha_pago_proveedor") @db.Date
+  numeroOrdenPago    String?   @map("numero_orden_pago")
+  fechaCobro         DateTime? @map("fecha_cobro") @db.Date
+  fechaDevolucion    DateTime? @map("fecha_devolucion") @db.Date // devolución física o endoso
+  cerrado            Boolean   @default(false)
+  cerradoPorId       Int?      @map("cerrado_por_id")
+  cerradoEn          DateTime? @map("cerrado_en")
+  actualizadoEn      DateTime  @updatedAt @map("actualizado_en")
+
+  movimiento Movimiento @relation(fields: [movimientoId], references: [id], onDelete: Cascade)
+  cerradoPor Usuario?   @relation(fields: [cerradoPorId], references: [id], onDelete: SetNull)
+
+  @@index([cerrado])
+  @@map("cheque_seguimientos")
+}
+
+model ChequeNota {
+  id           Int      @id @default(autoincrement())
+  movimientoId Int      @map("movimiento_id")
+  usuarioId    Int      @map("usuario_id")
+  texto        String
+  fecha        DateTime @default(now())
+
+  movimiento Movimiento @relation(fields: [movimientoId], references: [id], onDelete: Cascade)
+  usuario    Usuario    @relation(fields: [usuarioId], references: [id])
+
+  @@index([movimientoId, fecha])
+  @@map("cheque_notas")
 }
 
 // ───────────── Auditoría ─────────────

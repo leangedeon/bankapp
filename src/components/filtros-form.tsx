@@ -46,6 +46,7 @@ export function FiltrosAuto({ className, children }: { className?: string; child
     <form
       ref={ref}
       method="get"
+      data-filtros
       aria-busy={pendiente}
       className={cn(className, pendiente && "[&_[data-slot=selector]]:opacity-70")}
       onChange={(e) => {

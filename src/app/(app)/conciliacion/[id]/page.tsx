@@ -12,7 +12,7 @@ import { db } from "@/lib/db";
 import { validarSeccion } from "@/lib/extractos/parser";
 import { candidatosEnMemoria, duplicadasDe, faltantesEnExtracto, medioSugerido, whereExtractoAcceso } from "@/lib/extractos/service";
 import { fmtFecha, fmtFechaHora, fmtImporte, toInputDate } from "@/lib/format";
-import { MEDIO_LABEL, MEDIOS_SIN_COMPROBANTE, nombreDia } from "@/lib/movimientos/labels";
+import { MEDIO_LABEL, MEDIOS_SIN_COMPROBANTE, nombreDia, type MedioPago } from "@/lib/movimientos/labels";
 import { cuotasParaLinea, cuotasProyectadasDeCuenta } from "@/lib/compromisos/service";
 import { cn } from "@/lib/utils";
 import { idParam } from "@/lib/zod-helpers";
@@ -24,6 +24,9 @@ import { LineasLista } from "./lineas-lista";
 const VISTAS = { pendientes: "Pendientes", conciliadas: "Conciliadas", ignoradas: "Ignoradas", todas: "Todas", faltantes: "En el maestro y no en el extracto" } as const;
 type Vista = keyof typeof VISTAS;
 const DIA = 86_400_000;
+
+const faltaRecibo = (m: { tipo: string; medioPago: MedioPago; numeroRecibo: string | null }) =>
+  m.tipo === "INGRESO" && !m.numeroRecibo && !MEDIOS_SIN_COMPROBANTE.includes(m.medioPago);
 
 const aEditable = (s: string) => {
   const neg = s.startsWith("-");
@@ -49,6 +52,9 @@ export default async function ExtractoPage({ params, searchParams }: PageProps<"
             select: {
               id: true,
               detalle: true,
+              tipo: true,
+              medioPago: true,
+              numeroRecibo: true,
               estadoControl: true,
               cuota: { select: { id: true, numero: true, compromiso: { select: { id: true, descripcion: true, cantidadCuotas: true } } } },
             },
@@ -100,7 +106,7 @@ export default async function ExtractoPage({ params, searchParams }: PageProps<"
       : [],
   );
   const cuotasPool = !revision && e.desde && e.hasta ? await cuotasProyectadasDeCuenta(user, e.cuentaMonedaId, e.desde, e.hasta) : [];
-  const { contables } = await opcionesFormulario(user);
+  const { contables, clientes } = await opcionesFormulario(user);
   const faltantes = !revision ? await faltantesEnExtracto(e) : [];
   const duplicadas = await duplicadasDe(e.id);
 
@@ -144,6 +150,8 @@ export default async function ExtractoPage({ params, searchParams }: PageProps<"
       movimiento: l.movimiento
         ? {
             id: l.movimiento.id,
+            faltaRecibo: faltaRecibo(l.movimiento),
+            recibo: l.movimiento.numeroRecibo,
             detalle: l.movimiento.detalle,
             estado: l.movimiento.estadoControl,
             cuota: l.movimiento.cuota
@@ -169,6 +177,7 @@ export default async function ExtractoPage({ params, searchParams }: PageProps<"
         const m = poolPorId.get(c.movimientoId)!;
         return {
           id: m.id,
+          faltaRecibo: faltaRecibo(m),
           detalle: m.detalle,
           fecha: fmtFecha(m.medioPago === "CHEQUE" ? m.fechaPagoEfectiva : m.fecha),
           estado: m.estadoControl,
@@ -260,7 +269,7 @@ export default async function ExtractoPage({ params, searchParams }: PageProps<"
         </div>
       )}
 
-      <div className="mb-6 flex flex-wrap items-start gap-6">
+      <div className="mb-6 flex flex-wrap items-start gap-6 print:hidden">
         {revision ? (
           <div className="max-w-xl">
             <p className="mb-2 text-sm text-muted-foreground">
@@ -278,7 +287,7 @@ export default async function ExtractoPage({ params, searchParams }: PageProps<"
         )}
       </div>
 
-      <div className="mb-3 flex flex-wrap gap-1 border-b">
+      <div className="mb-3 flex flex-wrap gap-1 border-b print:hidden">
         {(Object.keys(VISTAS) as Vista[])
           .filter((v) => !revision || v === "todas")
           .map((v) => (
@@ -330,7 +339,7 @@ export default async function ExtractoPage({ params, searchParams }: PageProps<"
           </div>
         </>
       ) : (
-        <LineasLista key={vista} lineas={filtradas} extractoId={e.id} revision={revision} validacionOk={validacion.ok} contables={contables} />
+        <LineasLista key={vista} lineas={filtradas} extractoId={e.id} revision={revision} validacionOk={validacion.ok} contables={contables} clientes={clientes} />
       )}
 
       <p className="mt-4 text-xs text-muted-foreground">

@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/page-header";
 import { requirePermiso } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { fmtFecha, fmtImporte } from "@/lib/format";
-import { CHEQUE_LABEL, MEDIO_LABEL, nombreDia } from "@/lib/movimientos/labels";
+import { CHEQUE_LABEL, MEDIO_LABEL, nombreDia, textoCliente } from "@/lib/movimientos/labels";
 import { whereAcceso } from "@/lib/movimientos/service";
 import { PendientesTabla, type FilaPendiente } from "./pendientes-tabla";
 
@@ -14,6 +14,7 @@ export default async function PendientesPage() {
     include: {
       cuentaMoneda: { include: { cuentaBancaria: { include: { sociedad: { select: { nombre: true } } } } } },
       cuentaContable: { select: { codigo: true, descripcion: true } },
+      cliente: { select: { nombre: true } },
       creadoPor: { select: { nombre: true } },
     },
   });
@@ -23,7 +24,7 @@ export default async function PendientesPage() {
     const cb = m.cuentaMoneda.cuentaBancaria;
     const comprobante =
       m.tipo === "INGRESO"
-        ? [m.codigoCliente != null && `Cliente ${m.codigoCliente}`, m.numeroRecibo && `Recibo ${m.numeroRecibo}`].filter(Boolean).join(" · ")
+        ? [textoCliente(m), m.numeroRecibo && `Recibo ${m.numeroRecibo}`].filter(Boolean).join(" · ")
         : m.numeroOrdenPago
           ? `OP ${m.numeroOrdenPago}`
           : "";

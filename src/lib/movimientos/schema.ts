@@ -27,13 +27,9 @@ export const movimientoSchema = z
     numeroCheque: textoOpcional(30),
     fechaPago: fechaOpcional, // cheque: fecha de pago (original mientras está pendiente)
     fechaPagoEfectiva: fechaOpcional, // cheque aprobado: solo se edita la efectiva
-    codigoCliente: z
-      .string()
-      .trim()
-      .optional()
-      .transform((v) => (v ? v : null))
-      .refine((v) => v === null || /^\d{1,9}$/.test(v), "Debe ser un número")
-      .transform((v) => (v === null ? null : Number(v))),
+    clienteId: z.preprocess((v) => (v === "" || v == null ? null : v), idParam.nullable()),
+    // El movimiento es anterior a la tabla de clientes y ya tiene su código (lo verifica el servicio).
+    clienteAnterior: z.any().transform((v) => v === "1"),
     numeroRecibo: textoOpcional(30),
     numeroOrdenPago: textoOpcional(30),
     observaciones: textoOpcional(2000),
@@ -51,8 +47,8 @@ export const movimientoSchema = z
 
     if (!MEDIOS_SIN_COMPROBANTE.includes(d.medioPago)) {
       if (d.tipo === "INGRESO") {
-        if (d.codigoCliente === null) req("codigoCliente", "Ingresá el código de cliente");
-        if (!d.numeroRecibo) req("numeroRecibo", "Ingresá el número de recibo");
+        // El recibo es opcional: se puede completar al conciliar o después, en el maestro.
+        if (d.clienteId === null && !d.clienteAnterior) req("clienteId", "Elegí el cliente o creá uno nuevo");
       } else if (!d.numeroOrdenPago) {
         req("numeroOrdenPago", "Ingresá el número de orden de pago");
       }
@@ -79,7 +75,8 @@ export function leerMovimientoForm(fd: FormData) {
     numeroCheque: g("numeroCheque"),
     fechaPago: g("fechaPago"),
     fechaPagoEfectiva: g("fechaPagoEfectiva"),
-    codigoCliente: g("codigoCliente"),
+    clienteId: g("clienteId"),
+    clienteAnterior: g("clienteAnterior"),
     numeroRecibo: g("numeroRecibo"),
     numeroOrdenPago: g("numeroOrdenPago"),
     observaciones: g("observaciones"),

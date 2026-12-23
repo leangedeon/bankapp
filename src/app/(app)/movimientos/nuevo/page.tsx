@@ -6,7 +6,7 @@ import { opcionesFormulario } from "../opciones";
 
 export default async function NuevoMovimientoPage() {
   const user = await requirePermiso("movimientos.gestionar");
-  const { cuentas, contables } = await opcionesFormulario(user);
+  const { cuentas, contables, clientes } = await opcionesFormulario(user);
 
   const faltan = [cuentas.length === 0 && "cuentas bancarias asignadas", contables.length === 0 && "cuentas contables"].filter(Boolean);
 
@@ -26,7 +26,7 @@ export default async function NuevoMovimientoPage() {
           Para cargar movimientos primero tiene que haber {faltan.join(" y ")}.
         </p>
       ) : (
-        <MovimientoForm cuentas={cuentas} contables={contables} />
+        <MovimientoForm cuentas={cuentas} contables={contables} clientes={clientes} />
       )}
     </>
   );

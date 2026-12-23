@@ -69,6 +69,7 @@ export const CAMPO_LABEL: Record<string, string> = {
   numeroCheque: "N° de cheque",
   fechaPagoOriginal: "Fecha de pago original",
   fechaPagoEfectiva: "Fecha de pago efectiva",
+  clienteId: "Cliente",
   codigoCliente: "Código de cliente",
   numeroRecibo: "N° de recibo",
   numeroOrdenPago: "N° de orden de pago",
@@ -81,3 +82,8 @@ export const CAMPO_LABEL: Record<string, string> = {
   detalleExtracto: "Detalle en el extracto",
   estadoConciliacion: "Conciliación",
 };
+
+/** Cliente de un ingreso: su nombre o, en los movimientos viejos, el código que se había cargado. */
+export function textoCliente(m: { cliente?: { nombre: string } | null; codigoCliente: number | null }) {
+  return m.cliente?.nombre ?? (m.codigoCliente != null ? `Cliente ${m.codigoCliente}` : null);
+}

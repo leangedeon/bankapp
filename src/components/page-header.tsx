@@ -1,3 +1,5 @@
+import { Exportar } from "@/components/exportar";
+
 export function PageHeader({
   titulo,
   descripcion,
@@ -8,12 +10,15 @@ export function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
+    <div data-cabecera className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
         <h1 className="text-2xl font-semibold tracking-tight">{titulo}</h1>
-        {descripcion && <p className="mt-1 text-sm text-muted-foreground">{descripcion}</p>}
+        {descripcion && <p data-descripcion className="mt-1 text-sm text-muted-foreground">{descripcion}</p>}
       </div>
-      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+      <div className="flex flex-wrap items-center gap-2">
+        <Exportar />
+        {children}
+      </div>
     </div>
   );
 }

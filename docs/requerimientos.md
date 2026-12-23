@@ -28,7 +28,8 @@ cuenta), importe, número de cheque, cuenta contable, observaciones (opcional).
 - **Medios de pago:** efectivo, cheque (físico / electrónico), transferencia,
   débito automático, gasto bancario (comisiones, impuestos).
 - **Egreso** → número de **orden de pago**.
-- **Ingreso** → código de cliente + número de **recibo**.
+- **Ingreso** → **cliente** (por nombre) + número de **recibo** (se puede
+  completar después).
 - **Cheques:** fecha de pago original (inmutable) + fecha de pago efectiva
   (editable para coincidir con el extracto; hasta +30 días).
 - Historial de cambios por campo (usuario, fecha/hora, valor anterior/nuevo).
@@ -92,12 +93,18 @@ Dos dimensiones independientes:
 
 - Los movimientos `pendiente_control` **se incluyen** en el saldo proyectado
   (mostrados aparte del saldo aprobado). Los `rechazado` nunca.
-- **Comprobantes:** ingreso → código de cliente + N° de recibo; egreso → N° de
-  orden de pago. Débito automático y gasto bancario no los exigen.
+- **Comprobantes:** ingreso → cliente + N° de recibo; egreso → N° de orden de
+  pago. Débito automático y gasto bancario no los exigen. El recibo es opcional
+  al cargar: se completa al conciliar o después, en el maestro (filtro
+  "Ingresos sin N° de recibo").
+- **Clientes:** por ahora solo nombre. Se eligen o se crean desde el mismo campo
+  del ingreso. No se repiten: se comparan sin acentos, mayúsculas ni signos. El
+  código de cliente anterior se conserva en los movimientos que ya lo tenían.
 - **Control cruzado:** nadie aprueba ni rechaza un movimiento que cargó él mismo.
 - **Rechazados:** quedan guardados con motivo y no suman a saldos. El
-  tesorero puede corregirlos y reenviarlos a control. Al rechazar se avisa
-  por email a quien lo cargó.
+  tesorero puede corregirlos y reenviarlos a control. Al rechazar no se
+  manda email (tampoco al rechazar un cheque): quien lo cargó lo ve en Inicio.
+  El único email del sistema es el de restablecer la contraseña.
 - **Aprobados:** se pueden editar y siguen aprobados; todo cambio queda en el
   historial. El detalle original y la fecha de pago original quedan fijos
   desde la aprobación (mientras está pendiente, se corrigen junto con los
@@ -108,8 +115,12 @@ Dos dimensiones independientes:
   egresos no debitados). Estado del cheque: *en cartera* o *imputado*.
   Imputar fija la fecha de pago efectiva = fecha del extracto; reprogramar
   cambia la efectiva prevista; ambas no pueden ser anteriores a la original.
-  Vencimiento = fecha de pago original + 30 días (alerta a 7 días). Los
-  movimientos rechazados no cuentan en cartera.
+  Vencimiento = fecha de pago original + 30 días (alerta 48 hs
+  antes). Los movimientos rechazados no cuentan en cartera. Los listados van por
+  fecha de pago, con filtros por empresa, cliente y fecha.
+- **Saldo en cartera:** a una fecha (hacia atrás se reconstruye; hacia adelante
+  se descuentan los que se cobran o pagan hasta ese día; los que ya pasaron su
+  fecha de pago sin impactar siguen contando) o entre fechas de pago.
 - **Compromisos (préstamos, leasing, otros previstos):** cuotas mensuales
   generadas desde la primera (día 31 → último día del mes). Cada cuota
   guarda fecha e importe originales y actuales (editables mientras está
@@ -171,6 +182,19 @@ Dos dimensiones independientes:
   proyecciones, comprometido, consulta por cuenta contable y conciliación.
   Se puede deshacer (vuelve a cartera). Vista "Rechazados" en Cheques con
   filtro por fecha de rechazo y por tipo (recibidos / emitidos).
+- **Seguimiento de cheques rechazados:** módulo aparte. Por cheque: N° y fecha de
+  nota de débito interna, fecha de pago al proveedor, N° de orden de pago, fecha
+  de cobro, fecha de devolución física / endoso, a quién y cuándo se entregó, y
+  notas (usuario, fecha, texto; no se borran). Se cierra y se reabre; la lista
+  muestra los abiertos y permite ver los cerrados o el historial completo.
+- **Fecha de cierre:** por cuenta y moneda; la fijan administrador o tesorero.
+  Cambiar algo de esa fecha para atrás no se bloquea, pero exige confirmar un
+  aviso rojo con casilla obligatoria y queda en la auditoría. No lo pide
+  completar un recibo vacío (no cambia saldos).
+- **Imprimir y exportar:** todas las pantallas se imprimen y se bajan en PDF o
+  Excel, con los filtros aplicados y todas las filas. Se genera en el navegador.
+- **Cuentas contables:** solo el administrador las crea y edita; el tesorero las
+  ve.
 - **Auditoría:** se muestra una descripción legible de cada acción (p.ej.
   "Se editó un movimiento · Cambió fecha y detalle"); el JSON completo se
   sigue guardando en la base. Buscador por palabra clave sobre la acción,
@@ -189,13 +213,18 @@ Dos dimensiones independientes:
 - **Backups:** a cargo del cliente, que copia la máquina virtual completa.
   BankApp no los genera ni los restaura (el módulo se quitó el 2026-12-18). La
   tabla `backups` queda sin uso y la auditoría anterior se sigue mostrando.
-- **Evolución de saldos** (Consultas): gráfico de líneas del saldo real
-  diario (movimientos aprobados ya impactados; cheques solo imputados; sin
-  rechazados), un gráfico por moneda (sin conversión). Filtros: rango de
-  fechas (máx. 2 años, hasta hoy; atajos 30/90 días, 6 meses, 1 año),
+- **Evolución de saldos** (Consultas): gráfico de barras verticales
+  con el saldo real al cierre de cada período: día, semana, mes o trimestre,
+  el más fino que entre en pantalla (movimientos aprobados ya impactados; cheques solo imputados; sin
+  rechazados) hasta hoy (barra propia) y, en barras claras con borde, el saldo proyectado después
+  (cuotas de compromisos, cheques en cartera, movimientos futuros y
+  pendientes, con el criterio de Saldo proyectado; lo vencido sin impactar se
+  aplica mañana). Un gráfico por moneda (sin conversión). Filtros: rango de
+  fechas (máx. 3 años, pasado y futuro; al entrar, último mes y próximo año;
+  atajos hacia atrás y hacia adelante),
   sociedades y cuentas con selección múltiple, y "Ver por" cuenta, sociedad o
-  total. Hasta 8 líneas por gráfico; cada entidad mantiene su color al
-  filtrar. Tooltip con todas las series del día y tabla con los datos.
+  total. Hasta 8 series por gráfico; cada entidad mantiene su color al
+  filtrar. Tooltip con todas las series del período y tabla con los datos diarios.
   Los filtros de sociedades y cuentas se confirman con "Aplicar" (Cancelar,
   Escape o un clic afuera vuelven a lo aplicado); el resto se aplica solo.
 - **Cuotas en la conciliación**: una línea del extracto puede ser el débito
@@ -206,7 +235,7 @@ Dos dimensiones independientes:
     banco (crea el movimiento "<compromiso> — cuota N/M", pendiente de
     control) y lo concilia con la línea, en una transacción. Si el medio de
     pago del compromiso pide comprobante, se pide el N° de orden de pago (o
-    cliente y recibo si es un ingreso).
+    cliente y, si se tiene, el recibo cuando es un ingreso).
   - Línea ya conciliada con un movimiento que no es pago de cuota (p.ej.
     creado desde el extracto) → "Vincular": la cuota queda pagada con ese
     movimiento, sin crear otro. Se puede deshacer con "Desvincular cuota" (la

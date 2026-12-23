@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { confirmable } from "@/components/aviso-critico";
+import { ClienteCombo, type ClienteOpcion } from "@/components/cliente-field";
 import { ActionForm, FechaField, Field, FieldError, FormMessage, SelectField, SubmitButton } from "@/components/form";
 import { Label } from "@/components/ui/label";
 import { initialFormState } from "@/lib/forms";
@@ -23,7 +25,8 @@ export type MovimientoFormData = {
   numeroCheque: string | null;
   fechaPagoOriginal: string;
   fechaPagoEfectiva: string;
-  codigoCliente: number | null;
+  cliente: ClienteOpcion | null;
+  codigoCliente: number | null; // dato anterior a los clientes con nombre
   numeroRecibo: string | null;
   numeroOrdenPago: string | null;
   observaciones: string | null;
@@ -32,27 +35,36 @@ export type MovimientoFormData = {
 type Opcion = { id: number; label: string; moneda?: "ARS" | "USD" };
 
 // Campos que se limpian al "guardar y cargar otro" (se conservan cuenta, fecha, tipo, medio y cuenta contable).
-const LIMPIAR_AL_SEGUIR = ["importe", "detalle", "numeroCheque", "codigoCliente", "numeroRecibo", "numeroOrdenPago", "observaciones"];
+const LIMPIAR_AL_SEGUIR = ["importe", "detalle", "numeroCheque", "numeroRecibo", "numeroOrdenPago", "observaciones"];
 
 export function MovimientoForm({
   cuentas,
   contables,
+  clientes,
   movimiento,
 }: {
   cuentas: Opcion[];
   contables: Opcion[];
+  clientes: ClienteOpcion[];
   movimiento?: MovimientoFormData;
 }) {
-  const [state, action] = useActionState(guardarMovimiento, initialFormState);
+  const [state, action] = useActionState(confirmable(guardarMovimiento), initialFormState);
   const ref = useRef<HTMLFormElement>(null);
   const [tipo, setTipo] = useState(movimiento?.tipo ?? "EGRESO");
   const [medio, setMedio] = useState<MedioPago>(movimiento?.medioPago ?? "TRANSFERENCIA");
   const [cuentaId, setCuentaId] = useState(String(movimiento?.cuentaMonedaId ?? (cuentas.length === 1 ? cuentas[0].id : "")));
+  const [vuelta, setVuelta] = useState(0); // cuenta los "guardar y cargar otro": vacía el cliente
+  const [visto, setVisto] = useState(state);
   const [fecha, setFecha] = useState(movimiento?.fecha ?? hoyISO());
 
   const aprobado = movimiento?.estadoControl === "APROBADO";
   const moneda = cuentas.find((c) => String(c.id) === cuentaId)?.moneda;
   const conComprobante = !MEDIOS_SIN_COMPROBANTE.includes(medio);
+
+  if (state !== visto) {
+    setVisto(state);
+    if (state.ok && !movimiento) setVuelta((v) => v + 1);
+  }
 
   useEffect(() => {
     if (!state.ok || movimiento || !ref.current) return;
@@ -176,8 +188,28 @@ export function MovimientoForm({
         <div className="grid gap-4 sm:grid-cols-2">
           {tipo === "INGRESO" ? (
             <>
-              <Field label="Código de cliente" name="codigoCliente" defaultValue={movimiento?.codigoCliente ?? ""} inputMode="numeric" state={state} />
-              <Field label="N° de recibo" name="numeroRecibo" defaultValue={movimiento?.numeroRecibo ?? ""} state={state} />
+              <div className="grid content-start gap-1.5">
+                <Label htmlFor="clienteId">Cliente</Label>
+                <ClienteCombo
+                  key={vuelta}
+                  id="clienteId"
+                  clientes={clientes}
+                  inicial={movimiento?.cliente}
+                  aria-invalid={!!state.fieldErrors?.clienteId}
+                />
+                {movimiento?.codigoCliente != null && <input type="hidden" name="clienteAnterior" value="1" />}
+                {movimiento?.codigoCliente != null && !state.fieldErrors?.clienteId && (
+                  <p className="text-xs text-muted-foreground">Código de cliente anterior: {movimiento.codigoCliente}</p>
+                )}
+                <FieldError state={state} name="clienteId" />
+              </div>
+              <Field
+                label="N° de recibo (opcional)"
+                name="numeroRecibo"
+                defaultValue={movimiento?.numeroRecibo ?? ""}
+                hint="Si todavía no lo tenés, cargalo al conciliar o más adelante."
+                state={state}
+              />
             </>
           ) : (
             <Field label="N° de orden de pago" name="numeroOrdenPago" defaultValue={movimiento?.numeroOrdenPago ?? ""} state={state} />

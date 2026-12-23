@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { confirmable } from "@/components/aviso-critico";
+import { ClienteCombo, type ClienteOpcion } from "@/components/cliente-field";
 import { FechaInput } from "@/components/fecha-input";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
 import { Button } from "@/components/ui/button";
@@ -34,17 +36,19 @@ export function CuotaFila({
   activo,
   tipoMovimiento,
   medioPago,
+  clientes,
 }: {
   cuota: CuotaVista;
   compromisoId: number;
   activo: boolean;
   tipoMovimiento: "INGRESO" | "EGRESO";
   medioPago: MedioPago;
+  clientes: ClienteOpcion[];
 }) {
   const [modo, setModo] = useState<"ver" | "editar" | "pagar">("ver");
   // Si la operación sale bien se cierra el formulario; si falla, queda abierto con el error.
   const [state, action] = useActionState(async (prev: typeof initialFormState, fd: FormData) => {
-    const r = await operarCuota(prev, fd);
+    const r = await confirmable(operarCuota)(prev, fd);
     if (r.ok) setModo("ver");
     return r;
   }, initialFormState);
@@ -115,8 +119,8 @@ export function CuotaFila({
               )}
               {modo === "pagar" && pideComprobante && tipoMovimiento === "INGRESO" && (
                 <>
-                  <input name="codigoCliente" required placeholder="Cód. cliente" inputMode="numeric" className={cn(inputCls, "w-24")} />
-                  <input name="numeroRecibo" required placeholder="N° recibo" className={cn(inputCls, "w-28")} />
+                  <ClienteCombo clientes={clientes} size="sm" placeholder="Cliente…" className="w-48 text-left" />
+                  <input name="numeroRecibo" placeholder="N° recibo (opcional)" className={cn(inputCls, "w-36")} />
                 </>
               )}
               <SubmitButton name="op" value={modo === "pagar" ? "pagar" : "guardar"} pendingText="…" className="h-7 px-2 text-xs">

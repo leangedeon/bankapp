@@ -1,13 +1,14 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { confirmable } from "@/components/aviso-critico";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { initialFormState } from "@/lib/forms";
 import { automatico, eliminar } from "../actions";
 
 export function ConciliarAutomatico({ id }: { id: number }) {
-  const [state, action] = useActionState(automatico, initialFormState);
+  const [state, action] = useActionState(confirmable(automatico), initialFormState);
   return (
     <ActionForm action={action} className="grid gap-2">
       <FormMessage state={state} />
@@ -20,7 +21,7 @@ export function ConciliarAutomatico({ id }: { id: number }) {
 }
 
 export function EliminarExtracto({ id }: { id: number }) {
-  const [state, action] = useActionState(eliminar, initialFormState);
+  const [state, action] = useActionState(confirmable(eliminar), initialFormState);
   const [abierto, setAbierto] = useState(false);
   if (!abierto)
     return (

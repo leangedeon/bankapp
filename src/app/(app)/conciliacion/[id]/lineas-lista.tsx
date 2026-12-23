@@ -1,6 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { confirmable } from "@/components/aviso-critico";
+import type { ClienteOpcion } from "@/components/cliente-field";
+import { TablaExportable } from "@/components/exportar";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
 import { Selector } from "@/components/selector";
 import { Button } from "@/components/ui/button";
@@ -28,12 +31,14 @@ export function LineasLista({
   revision,
   validacionOk,
   contables,
+  clientes,
 }: {
   lineas: LineaVista[];
   extractoId: number;
   revision: boolean;
   validacionOk: boolean;
   contables: { id: number; label: string }[];
+  clientes: ClienteOpcion[];
 }) {
   const seleccionables = lineas.filter((l) => !l.movimiento);
   const [seleccion, setSel] = useState<Set<number>>(
@@ -43,7 +48,7 @@ export function LineasLista({
   const [modo, setModo] = useState<"crear" | "ignorar" | "eliminar" | null>(null);
   const [forzar, setForzar] = useState(false);
   const [stLote, accionLote] = useActionState(async (p: Parameters<typeof operarLote>[0], fd: FormData) => {
-    const r = await operarLote(p, fd);
+    const r = await confirmable(operarLote)(p, fd);
     if (r.ok) {
       setSel(new Set());
       setModo(null);
@@ -77,7 +82,7 @@ export function LineasLista({
     <div className="grid gap-3">
       {/* Filtro por estado de importación */}
       {hayEstados && (
-        <div className="flex flex-wrap items-center gap-1.5 text-sm">
+        <div className="flex flex-wrap items-center gap-1.5 text-sm print:hidden">
           <span className="mr-1 text-xs text-muted-foreground">Mostrar:</span>
           {(["todas", "ok", "duplicada", "revisar"] as const).map((f) => {
             const n = f === "todas" ? lineas.length : conteo(f);
@@ -103,7 +108,7 @@ export function LineasLista({
 
       {/* Barra de selección y acciones */}
       {seleccionables.length > 0 && (
-        <div className="sticky top-0 z-10 grid gap-2 rounded-lg border bg-background/95 px-3 py-2.5 shadow-sm backdrop-blur">
+        <div className="sticky top-0 z-10 grid gap-2 print:hidden rounded-lg border bg-background/95 px-3 py-2.5 shadow-sm backdrop-blur">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <label className="flex cursor-pointer items-center gap-2 text-sm">
               <input
@@ -181,7 +186,7 @@ export function LineasLista({
               {ocultos(pendientesSel.map((l) => l.id))}
               <p className="w-full text-xs text-muted-foreground">
                 Se crea un movimiento por cada línea ({pendientesSel.length}), con la fecha, importe y texto del banco, y queda conciliado y pendiente de control.
-                Para ingresos con recibo u órdenes de pago, crealos de a uno.
+                Para ingresos con cliente u órdenes de pago, crealos de a uno.
               </p>
               <Selector
                 name="cuentaContableId" required defaultValue="" className="min-w-56 flex-1" aria-label="Cuenta contable"
@@ -228,7 +233,20 @@ export function LineasLista({
         </div>
       )}
 
-      <ul className="rounded-lg border">
+      <TablaExportable
+        columnas={[
+          { label: "Línea" }, { label: "Fecha" }, { label: "Concepto" }, { label: "Detalle" }, { label: "Comprobante" }, { label: "Situación" },
+          { label: "Importe", derecha: true }, { label: "Saldo", derecha: true },
+        ]}
+        filas={lineas.map((l) => [
+          String(l.orden), l.fecha, l.concepto, l.detalle ?? "", l.referencia ?? "",
+          l.movimiento
+            ? `Conciliada con #${l.movimiento.id}${l.movimiento.recibo ? ` · Recibo ${l.movimiento.recibo}` : ""}`
+            : l.ignorada ? `Ignorada${l.nota ? `: ${l.nota}` : ""}` : "Pendiente",
+          l.importeTexto, l.saldoTexto,
+        ])}
+      />
+      <ul data-no-exportar className="rounded-lg border">
         {visibles.length === 0 && <li className="px-4 py-8 text-center text-sm text-muted-foreground">No hay líneas en esta vista.</li>}
         {visibles.map((l) => (
           <LineaFila
@@ -237,6 +255,7 @@ export function LineasLista({
             extractoId={extractoId}
             revision={revision}
             contables={contables}
+            clientes={clientes}
             seleccion={l.movimiento ? undefined : { checked: seleccion.has(l.id), onChange: (on) => set([l.id], on) }}
           />
         ))}

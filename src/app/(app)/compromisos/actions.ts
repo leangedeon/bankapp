@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePermiso } from "@/lib/auth/guards";
+import { conCierre } from "@/lib/cierre";
 import {
   actualizarImporteDesde,
   cancelarCompromiso,
@@ -67,7 +68,7 @@ export async function operarCuota(_prev: FormState, fd: FormData): Promise<FormS
   const compromisoId = idParam.parse(fd.get("compromisoId"));
   const op = fd.get("op");
 
-  return ejecutar(async () => {
+  return conCierre(user, fd, () => ejecutar(async () => {
     if (op === "revertir") {
       await revertirPago(user, cuotaId);
       revalidar(compromisoId);
@@ -87,7 +88,7 @@ export async function operarCuota(_prev: FormState, fd: FormData): Promise<FormS
       const mov = await pagarCuota(user, cuotaId, {
         fecha: f.data,
         importe: i.data,
-        codigoCliente: String(fd.get("codigoCliente") ?? "") || undefined,
+        clienteId: String(fd.get("clienteId") ?? "") || undefined,
         numeroRecibo: String(fd.get("numeroRecibo") ?? "") || undefined,
         numeroOrdenPago: String(fd.get("numeroOrdenPago") ?? "") || undefined,
       });
@@ -95,7 +96,7 @@ export async function operarCuota(_prev: FormState, fd: FormData): Promise<FormS
       return { ok: true, message: `Pago registrado: movimiento #${mov.id}, pendiente de control.` };
     }
     return { error: "Operación inválida." };
-  });
+  }));
 }
 
 export async function actualizarImporte(_prev: FormState, fd: FormData): Promise<FormState> {

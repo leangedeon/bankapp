@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { audit, diff } from "@/lib/audit";
 import { cuentasMonedaPermitidas } from "@/lib/access";
 import type { SessionUser } from "@/lib/auth/session";
-import { MovimientoError, movimientoConAcceso } from "@/lib/movimientos/service";
+import { fechasImpacto, verificarCierre } from "@/lib/cierre";
+import { completarRecibo, MovimientoError, movimientoConAcceso } from "@/lib/movimientos/service";
 import { Prisma } from "@/generated/prisma/client";
 import { detectarFormato } from "./bancos";
 import { extraerFilas } from "./pdf";
@@ -236,6 +237,8 @@ export async function eliminarExtracto(user: SessionUser, id: number) {
   const e = await extractoConAcceso(user, id);
   const conciliadas = await db.extractoLinea.count({ where: { extractoId: id, movimientoId: { not: null } } });
   if (conciliadas > 0) throw new ExtractoError("Tiene líneas conciliadas: deshacé esas conciliaciones antes de eliminarlo.");
+  const primera = await db.extractoLinea.findFirst({ where: { extractoId: id }, orderBy: { fecha: "asc" }, select: { fecha: true } });
+  if (primera && e.estado === "CONFIRMADO") await verificarCierre([{ cuentaMonedaId: e.cuentaMonedaId, fechas: [primera.fecha] }]);
   await db.$transaction(async (tx) => {
     await tx.extracto.delete({ where: { id } });
     await audit({ usuarioId: user.id, accion: "extracto.eliminar", entidad: "extracto", entidadId: id, detalle: { archivo: e.archivoNombre } }, tx);
@@ -372,6 +375,7 @@ export async function conciliar(user: SessionUser, lineaId: number, movimientoId
       datos.fecha = l.fecha;
     }
     const cambios = diff(m, datos as Record<string, unknown>);
+    await verificarCierre([{ cuentaMonedaId: m.cuentaMonedaId, fechas: [l.fecha, ...fechasImpacto(m)] }]);
     await t.movimiento.update({ where: { id: m.id }, data: datos });
     await t.extractoLinea.update({ where: { id: l.id }, data: { movimientoId: m.id, conciliadaPorId: user.id, conciliadaEn: new Date() } });
     await t.movimientoHistorial.create({
@@ -384,9 +388,10 @@ export async function conciliar(user: SessionUser, lineaId: number, movimientoId
 
 /** Deshace una conciliación (no revierte fechas: quedan en el historial). */
 export async function desconciliar(user: SessionUser, lineaId: number) {
-  const l = await db.extractoLinea.findUnique({ where: { id: lineaId } });
-  if (!l?.movimientoId) throw new ExtractoError("La línea no está conciliada.");
+  const l = await db.extractoLinea.findUnique({ where: { id: lineaId }, include: { movimiento: true } });
+  if (!l?.movimientoId || !l.movimiento) throw new ExtractoError("La línea no está conciliada.");
   await extractoConAcceso(user, l.extractoId);
+  await verificarCierre([{ cuentaMonedaId: l.movimiento.cuentaMonedaId, fechas: [l.fecha, ...fechasImpacto(l.movimiento)] }]);
   await db.$transaction(async (tx) => {
     await tx.extractoLinea.update({ where: { id: lineaId }, data: { movimientoId: null, conciliadaPorId: null, conciliadaEn: null } });
     await tx.movimiento.update({ where: { id: l.movimientoId! }, data: { estadoConciliacion: "SIN_CONCILIAR" } });
@@ -420,9 +425,18 @@ export async function conciliarAutomatico(user: SessionUser, extractoId: number,
     propuestas.push({ lineaId: l.id, movimientoId: c[0].movimientoId });
     usados.set(c[0].movimientoId, (usados.get(c[0].movimientoId) ?? 0) + 1);
   }
+  // Si dos líneas quieren el mismo movimiento, decide una persona.
+  const claras = propuestas.filter((p) => usados.get(p.movimientoId) === 1);
+  // El cierre se verifica por todas juntas, antes de vincular la primera.
+  const movs = await db.movimiento.findMany({ where: { id: { in: claras.map((p) => p.movimientoId) } } });
+  await verificarCierre(
+    claras.map((p) => ({
+      cuentaMonedaId: e.cuentaMonedaId,
+      fechas: [lineas.find((l) => l.id === p.lineaId)!.fecha, ...fechasImpacto(movs.find((m) => m.id === p.movimientoId)!)],
+    })),
+  );
   let vinculadas = 0;
-  for (const p of propuestas) {
-    if ((usados.get(p.movimientoId) ?? 0) > 1) continue; // dos líneas quieren el mismo movimiento: decide una persona
+  for (const p of claras) {
     try {
       await conciliar(user, p.lineaId, p.movimientoId);
       vinculadas++;
@@ -437,9 +451,10 @@ export async function conciliarAutomatico(user: SessionUser, extractoId: number,
 export async function ignorarLinea(user: SessionUser, lineaId: number, ignorada: boolean, nota: string | null = null) {
   const l = await db.extractoLinea.findUnique({ where: { id: lineaId } });
   if (!l) throw new ExtractoError("Línea inexistente.");
-  await extractoConAcceso(user, l.extractoId);
+  const e = await extractoConAcceso(user, l.extractoId);
   if (l.movimientoId) throw new ExtractoError("La línea está conciliada.");
   if (l.eliminada) throw new ExtractoError("La línea fue eliminada.");
+  await verificarCierre([{ cuentaMonedaId: e.cuentaMonedaId, fechas: [l.fecha] }]);
   if (!ignorada) nota = null;
   await db.$transaction(async (tx) => {
     await tx.extractoLinea.update({ where: { id: lineaId }, data: { ignorada, nota } });
@@ -452,9 +467,10 @@ export async function ignorarLinea(user: SessionUser, lineaId: number, ignorada:
 
 /** Ignora (con motivo opcional) o reactiva varias líneas a la vez. */
 export async function ignorarLineas(user: SessionUser, extractoId: number, lineaIds: number[], ignorada: boolean, nota: string | null = null) {
-  await extractoConAcceso(user, extractoId);
+  const e = await extractoConAcceso(user, extractoId);
   const lineas = await db.extractoLinea.findMany({ where: { extractoId, id: { in: lineaIds }, movimientoId: null, eliminada: false } });
   if (lineas.length === 0) throw new ExtractoError(`Ninguna de las líneas elegidas se puede ${ignorada ? "ignorar" : "reactivar"}.`);
+  await verificarCierre(lineas.map((l) => ({ cuentaMonedaId: e.cuentaMonedaId, fechas: [l.fecha] })));
   if (!ignorada) nota = null;
   await db.$transaction(async (tx) => {
     await tx.extractoLinea.updateMany({ where: { id: { in: lineas.map((l) => l.id) } }, data: { ignorada, nota } });
@@ -472,9 +488,10 @@ export async function ignorarLineas(user: SessionUser, extractoId: number, linea
  * validando, y queda en la auditoría.
  */
 export async function eliminarLineas(user: SessionUser, extractoId: number, lineaIds: number[]) {
-  await extractoConAcceso(user, extractoId);
+  const e = await extractoConAcceso(user, extractoId);
   const lineas = await db.extractoLinea.findMany({ where: { extractoId, id: { in: lineaIds }, ignorada: true, movimientoId: null, eliminada: false } });
   if (lineas.length === 0) throw new ExtractoError("Solo se pueden eliminar líneas ignoradas.");
+  await verificarCierre(lineas.map((l) => ({ cuentaMonedaId: e.cuentaMonedaId, fechas: [l.fecha] })));
   await db.$transaction(async (tx) => {
     await tx.extractoLinea.updateMany({ where: { id: { in: lineas.map((l) => l.id) } }, data: { eliminada: true } });
     await audit(
@@ -508,7 +525,7 @@ export function medioSugerido(concepto: string): "TRANSFERENCIA" | "DEBITO_AUTOM
 export async function crearDesdeLinea(
   user: SessionUser,
   lineaId: number,
-  datos: { cuentaContableId: number; medioPago: string; codigoCliente?: string; numeroRecibo?: string; numeroOrdenPago?: string; observaciones?: string },
+  datos: { cuentaContableId: number; medioPago: string; clienteId?: string; numeroRecibo?: string; numeroOrdenPago?: string; observaciones?: string },
 ) {
   const { movimientoSchema } = await import("@/lib/movimientos/schema");
   const { insertarMovimiento, validarReferencias } = await import("@/lib/movimientos/service");
@@ -525,7 +542,7 @@ export async function crearDesdeLinea(
     importe: l.importe.abs().toFixed(2),
     detalle: textoLinea(l).slice(0, 300),
     medioPago: datos.medioPago,
-    codigoCliente: datos.codigoCliente,
+    clienteId: datos.clienteId,
     numeroRecibo: datos.numeroRecibo,
     numeroOrdenPago: datos.numeroOrdenPago,
     observaciones: datos.observaciones,
@@ -554,7 +571,7 @@ export async function pagarCuotaDesdeLinea(
   user: SessionUser,
   lineaId: number,
   cuotaId: number,
-  comprobante: { codigoCliente?: string; numeroRecibo?: string; numeroOrdenPago?: string },
+  comprobante: { clienteId?: string; numeroRecibo?: string; numeroOrdenPago?: string },
 ) {
   const { pagarCuota, CompromisoError } = await import("@/lib/compromisos/service");
   const l = await db.extractoLinea.findUnique({ where: { id: lineaId }, include: { extracto: true } });
@@ -588,6 +605,21 @@ export async function faltantesEnExtracto(extracto: { cuentaMonedaId: number; de
     },
     orderBy: [{ fecha: "asc" }, { id: "asc" }],
   });
+}
+
+/** Concilia y, si se indicó, completa en el mismo paso el recibo que le faltaba al ingreso. */
+export async function conciliarConRecibo(user: SessionUser, lineaId: number, movimientoId: number, numeroRecibo: string | null) {
+  await db.$transaction(async (tx) => {
+    if (numeroRecibo) await completarRecibo(user, movimientoId, numeroRecibo, tx);
+    await conciliar(user, lineaId, movimientoId, tx);
+  });
+}
+
+/** Líneas pendientes elegidas para operar en lote: verifica el cierre por todas antes de tocar la primera. */
+export async function verificarCierreLineas(user: SessionUser, extractoId: number, lineaIds: number[]) {
+  const e = await extractoConAcceso(user, extractoId);
+  const lineas = await db.extractoLinea.findMany({ where: { extractoId, id: { in: lineaIds }, movimientoId: null }, select: { fecha: true } });
+  await verificarCierre(lineas.map((l) => ({ cuentaMonedaId: e.cuentaMonedaId, fechas: [l.fecha] })));
 }
 
 /** Valida que el movimiento sea accesible y de la cuenta del extracto (para vincular a mano). */

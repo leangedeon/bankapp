@@ -14,6 +14,7 @@ import { ACCION_LABEL, describirAuditoria, entidadHref, entidadTexto } from "@/l
 import { Prisma } from "@/generated/prisma/client";
 
 const POR_PAGINA = 50;
+const MAX_EXPORTAR = 20_000;
 
 const str = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
 
@@ -25,6 +26,7 @@ export default async function AuditoriaPage({ searchParams }: PageProps<"/audito
   const desde = str(sp.desde);
   const hasta = str(sp.hasta);
   const q = str(sp.q).trim().slice(0, 100);
+  const exportar = str(sp.exportar) === "1"; // PDF y Excel: todas las filas del filtro
   const pagina = Math.max(1, Number(str(sp.pagina)) || 1);
 
   // Búsqueda por palabra clave: en la acción (código y texto legible), la
@@ -71,8 +73,8 @@ export default async function AuditoriaPage({ searchParams }: PageProps<"/audito
     db.auditLog.findMany({
       where,
       orderBy: { fecha: "desc" },
-      skip: (pagina - 1) * POR_PAGINA,
-      take: POR_PAGINA,
+      skip: exportar ? 0 : (pagina - 1) * POR_PAGINA,
+      take: exportar ? MAX_EXPORTAR : POR_PAGINA,
       include: { usuario: { select: { nombre: true } } },
     }),
     db.auditLog.count({ where }),
@@ -163,7 +165,7 @@ export default async function AuditoriaPage({ searchParams }: PageProps<"/audito
         </Table>
       </div>
 
-      <div className="mt-3 flex items-center justify-between text-sm text-muted-foreground">
+      <div data-no-exportar className="mt-3 flex items-center justify-between text-sm text-muted-foreground">
         <span>{total} registro(s)</span>
         <span className="flex items-center gap-3">
           {pagina > 1 && <Link href={qs(pagina - 1)} className="underline-offset-4 hover:underline">← Anterior</Link>}

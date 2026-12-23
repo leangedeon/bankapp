@@ -26,7 +26,7 @@ export const PROBLEMAS: Categoria = {
             "¿El saldo inicial de la cuenta es correcto? Lo puede ver y corregir el administrador.",
           ),
         ], "movimientos.gestionar"),
-        sec("no-aparece-cuenta", "No aparece la cuenta o la categoría que necesito", [p("Puede estar desactivada o no existir. Las [cuentas contables](cuentas-contables) las podés crear vos. Las cuentas del banco, solo el administrador.")], ["TESORERO", "ADMINISTRADOR"]),
+        sec("no-aparece-cuenta", "No aparece la cuenta o la categoría que necesito", [p("Puede estar desactivada o no existir. Las cuentas contables y las cuentas del banco las crea el administrador: pedíselo.")], ["TESORERO", "ADMINISTRADOR"]),
         sec("cargado-dos-veces", "Cargué algo dos veces", [p("Si todavía está pendiente, [rechazá](rechazar-movimientos) uno de los dos con el motivo `Repetido`. Si ya está aprobado, mirá [si se puede borrar un movimiento](ver-editar-movimiento#borrar).")], "movimientos.gestionar"),
         sec("inactividad", "El sistema me pide ingresar otra vez", [p("Pasa si estuviste 12 horas sin usarlo, si cerraste el navegador, si cambiaste la contraseña en otro equipo o si el administrador cambió tu rol. Volvé a [ingresar](ingresar).")]),
         sec("no-responde", "La página no carga o quedó trabada", [

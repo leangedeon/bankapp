@@ -17,6 +17,7 @@ export const NAV: { titulo: string; items: NavItem[] }[] = [
       { href: "/movimientos", label: "Movimientos", icon: "arrow-left-right", permiso: "movimientos.gestionar" },
       { href: "/pendientes", label: "Pendientes de control", icon: "list-checks", permiso: "pendientes.validar" },
       { href: "/cheques", label: "Cheques", icon: "receipt", permiso: "movimientos.gestionar" },
+      { href: "/seguimiento-rechazados", label: "Cheques rechazados", icon: "banknote-x", permiso: "movimientos.gestionar" },
       { href: "/compromisos", label: "Préstamos y leasing", icon: "calendar-clock", permiso: "movimientos.gestionar" },
       { href: "/conciliacion", label: "Conciliación", icon: "file-check", permiso: "movimientos.gestionar" },
     ],
@@ -33,7 +34,7 @@ export const NAV: { titulo: string; items: NavItem[] }[] = [
     titulo: "Configuración",
     items: [
       { href: "/sociedades", label: "Sociedades y cuentas", icon: "building", permiso: "estructura.ver" },
-      { href: "/cuentas-contables", label: "Cuentas contables", icon: "book-open", permiso: "cuentasContables.gestionar" },
+      { href: "/cuentas-contables", label: "Cuentas contables", icon: "book-open", permiso: "cuentasContables.ver" },
       { href: "/usuarios", label: "Usuarios y accesos", icon: "users", permiso: "usuarios.gestionar" },
       { href: "/auditoria", label: "Auditoría", icon: "scroll-text", permiso: "auditoria.ver" },
       { href: "/configuracion", label: "Configuración", icon: "settings", permiso: "configuracion.gestionar" },

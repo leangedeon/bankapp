@@ -26,7 +26,7 @@ export function MenuMovil({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur md:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur md:hidden print:hidden">
         <button
           type="button"
           aria-label="Abrir menú"
@@ -39,7 +39,7 @@ export function MenuMovil({ children }: { children: React.ReactNode }) {
         <LogoLink />
       </header>
 
-      <div className={cn("fixed inset-0 z-40 md:hidden", !abierto && "pointer-events-none")} aria-hidden={!abierto}>
+      <div className={cn("fixed inset-0 z-40 md:hidden print:hidden", !abierto && "pointer-events-none")} aria-hidden={!abierto}>
         <div
           className={cn("absolute inset-0 bg-black/40 transition-opacity duration-200", abierto ? "opacity-100" : "opacity-0")}
           onClick={() => setAbierto(false)}

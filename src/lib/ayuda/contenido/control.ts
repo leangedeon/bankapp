@@ -107,7 +107,7 @@ export const CONTROL: Categoria = {
         sec("despues", "Qué pasa después", [
           lista(
             "El movimiento no suma al saldo.",
-            "Quien lo cargó recibe un email con el motivo, si el correo está configurado.",
+            "Quien lo cargó lo ve en su Inicio, con el motivo. No se manda ningún email.",
             "Cuando lo corrige y lo reenvía, vuelve a aparecer en tu lista para que lo revises de nuevo.",
           ),
           dato("Rechazar no borra nada. Ante un error claro, es mejor rechazar que aprobar con dudas."),

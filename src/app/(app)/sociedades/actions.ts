@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { audit, auditCambios, diff } from "@/lib/audit";
 import { requirePermiso } from "@/lib/auth/guards";
+import { conCierre, verificarCierre } from "@/lib/cierre";
 import { zodErrors, type FormState } from "@/lib/forms";
 import { esDuplicado } from "@/lib/prisma-errors";
 import { cbuOpcional, checkbox, cuitOpcional, fecha, idParam, importe, texto, textoOpcional } from "@/lib/zod-helpers";
@@ -104,50 +105,60 @@ export async function guardarCuenta(_prev: FormState, fd: FormData): Promise<For
   const algunaActiva = MONEDAS.some((m) => monedas[m].habilitada);
   if (!algunaActiva) return { error: "La cuenta debe tener al menos una moneda (pesos o dólares)." };
 
-  try {
-    await db.$transaction(async (tx) => {
-      let cid: number;
-      if (id) {
-        const antes = await tx.cuentaBancaria.findUniqueOrThrow({ where: { id } });
-        if (antes.sociedadId !== sociedadId) throw new Error("La cuenta no pertenece a la sociedad");
-        await tx.cuentaBancaria.update({ where: { id }, data: parsed.data });
-        await auditCambios({ usuarioId: user.id, accion: "cuenta.editar", entidad: "cuenta_bancaria", entidadId: id, detalle: diff(antes, parsed.data) }, tx);
-        cid = id;
-      } else {
-        const c = await tx.cuentaBancaria.create({ data: { ...parsed.data, sociedadId } });
-        await audit({ usuarioId: user.id, accion: "cuenta.crear", entidad: "cuenta_bancaria", entidadId: c.id, detalle: { ...parsed.data, sociedadId } }, tx);
-        cid = c.id;
-      }
-
-      // Monedas: se crean, actualizan o desactivan (nunca se borran, porque
-      // tendrán movimientos asociados).
-      for (const m of MONEDAS) {
-        const datos = monedas[m];
-        const actual = existentes.find((e) => e.moneda === m);
-        if (datos.habilitada) {
-          const valores = { saldoInicial: datos.saldoInicial, fechaSaldoInicial: datos.fechaSaldoInicial, activa: true };
-          if (actual) {
-            const cambios = diff(actual, valores);
-            if (Object.keys(cambios).length) {
-              await tx.cuentaMoneda.update({ where: { id: actual.id }, data: valores });
-              await auditCambios({ usuarioId: user.id, accion: "cuenta_moneda.editar", entidad: "cuenta_moneda", entidadId: actual.id, detalle: { moneda: m, ...cambios } }, tx);
-            }
-          } else {
-            const nueva = await tx.cuentaMoneda.create({ data: { ...valores, moneda: m, cuentaBancariaId: cid } });
-            await audit({ usuarioId: user.id, accion: "cuenta_moneda.crear", entidad: "cuenta_moneda", entidadId: nueva.id, detalle: { moneda: m, saldoInicial: datos.saldoInicial } }, tx);
-          }
-        } else if (actual?.activa) {
-          await tx.cuentaMoneda.update({ where: { id: actual.id }, data: { activa: false } });
-          await audit({ usuarioId: user.id, accion: "cuenta_moneda.desactivar", entidad: "cuenta_moneda", entidadId: actual.id, detalle: { moneda: m } }, tx);
+  return conCierre(user, fd, async () => {
+    // El saldo inicial es la base de todos los saldos: cambiarlo altera los períodos cerrados.
+    await verificarCierre(
+      existentes.flatMap((e) => {
+        const datos = monedas[e.moneda];
+        if (!datos.habilitada || !Object.keys(diff(e, { saldoInicial: datos.saldoInicial, fechaSaldoInicial: datos.fechaSaldoInicial })).length) return [];
+        return [{ cuentaMonedaId: e.id, fechas: [datos.fechaSaldoInicial < e.fechaSaldoInicial ? datos.fechaSaldoInicial : e.fechaSaldoInicial] }];
+      }),
+    );
+    try {
+      await db.$transaction(async (tx) => {
+        let cid: number;
+        if (id) {
+          const antes = await tx.cuentaBancaria.findUniqueOrThrow({ where: { id } });
+          if (antes.sociedadId !== sociedadId) throw new Error("La cuenta no pertenece a la sociedad");
+          await tx.cuentaBancaria.update({ where: { id }, data: parsed.data });
+          await auditCambios({ usuarioId: user.id, accion: "cuenta.editar", entidad: "cuenta_bancaria", entidadId: id, detalle: diff(antes, parsed.data) }, tx);
+          cid = id;
+        } else {
+          const c = await tx.cuentaBancaria.create({ data: { ...parsed.data, sociedadId } });
+          await audit({ usuarioId: user.id, accion: "cuenta.crear", entidad: "cuenta_bancaria", entidadId: c.id, detalle: { ...parsed.data, sociedadId } }, tx);
+          cid = c.id;
         }
-      }
-    });
-  } catch (e) {
-    if (esDuplicado(e)) return { error: "Ya existe una cuenta con ese banco y número." };
-    throw e;
-  }
 
-  revalidatePath(`/sociedades/${sociedadId}`);
-  if (!id) redirect(`/sociedades/${sociedadId}`);
-  return { ok: true, message: "Cuenta actualizada." };
+        // Monedas: se crean, actualizan o desactivan (nunca se borran, porque
+        // tendrán movimientos asociados).
+        for (const m of MONEDAS) {
+          const datos = monedas[m];
+          const actual = existentes.find((e) => e.moneda === m);
+          if (datos.habilitada) {
+            const valores = { saldoInicial: datos.saldoInicial, fechaSaldoInicial: datos.fechaSaldoInicial, activa: true };
+            if (actual) {
+              const cambios = diff(actual, valores);
+              if (Object.keys(cambios).length) {
+                await tx.cuentaMoneda.update({ where: { id: actual.id }, data: valores });
+                await auditCambios({ usuarioId: user.id, accion: "cuenta_moneda.editar", entidad: "cuenta_moneda", entidadId: actual.id, detalle: { moneda: m, ...cambios } }, tx);
+              }
+            } else {
+              const nueva = await tx.cuentaMoneda.create({ data: { ...valores, moneda: m, cuentaBancariaId: cid } });
+              await audit({ usuarioId: user.id, accion: "cuenta_moneda.crear", entidad: "cuenta_moneda", entidadId: nueva.id, detalle: { moneda: m, saldoInicial: datos.saldoInicial } }, tx);
+            }
+          } else if (actual?.activa) {
+            await tx.cuentaMoneda.update({ where: { id: actual.id }, data: { activa: false } });
+            await audit({ usuarioId: user.id, accion: "cuenta_moneda.desactivar", entidad: "cuenta_moneda", entidadId: actual.id, detalle: { moneda: m } }, tx);
+          }
+        }
+      });
+    } catch (e) {
+      if (esDuplicado(e)) return { error: "Ya existe una cuenta con ese banco y número." };
+      throw e;
+    }
+
+    revalidatePath(`/sociedades/${sociedadId}`);
+    if (!id) redirect(`/sociedades/${sociedadId}`);
+    return { ok: true, message: "Cuenta actualizada." };
+  });
 }

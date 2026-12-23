@@ -14,7 +14,7 @@ export const CHEQUES: Categoria = {
       slug: "cheques-como-funcionan",
       titulo: "Cómo funcionan los cheques",
       resumen: "Desde que se carga un cheque hasta que pasa por el banco.",
-      claves: "cartera recibidos emitidos vencimiento echeq vence fecha",
+      claves: "cartera recibidos emitidos vencimiento echeq vence fecha cliente empresa filtro 48 horas",
       pantalla: PANTALLA,
       para: PARA,
       secciones: [
@@ -29,8 +29,9 @@ export const CHEQUES: Categoria = {
         sec("pantalla", "La pantalla", [
           img("cheques-lista", "Cartera de cheques", [
             "**Resumen por empresa**: cuántos cheques hay y por cuánto. Tocá un recuadro para ver solo esa empresa.",
-            "**Vistas**: recibidos, emitidos, los que ya pasaron por el banco y los rechazados.",
-            "**Fecha de pago**: el día a partir del cual se puede cobrar.",
+            "**Vistas**: recibidos, emitidos, el [saldo en cartera](saldo-en-cartera), los que ya pasaron por el banco y los rechazados.",
+            "**Filtros**: por empresa, por cliente (de quién lo recibimos) y por fecha de pago.",
+            "**Fecha de pago**: el día a partir del cual se puede cobrar. La lista va de la más próxima a la más lejana.",
             "**Vence**: el último día para presentarlo en el banco, y cuánto falta.",
             "**Acciones**: lo que podés hacer con ese cheque.",
           ]),
@@ -44,11 +45,37 @@ export const CHEQUES: Categoria = {
           ),
         ]),
         sec("vencimiento", "Cuándo vence", [
-          p("Un cheque se puede presentar hasta **30 días después** de su fecha de pago. El sistema avisa cuando faltan 7 días o menos, en amarillo, y cuando ya venció, en rojo."),
+          p("Un cheque se puede presentar hasta **30 días después** de su fecha de pago. El sistema avisa cuando faltan **48 horas o menos**, en amarillo, y cuando ya venció, en rojo."),
           consejo("Si un cheque figura vencido, primero fijate en el banco: muchas veces ya se cobró y solo falta [imputarlo](imputar-cheque)."),
         ]),
       ],
-      ver: ["imputar-cheque", "reprogramar-cheque", "cheque-rechazado"],
+      ver: ["imputar-cheque", "saldo-en-cartera", "cheque-rechazado"],
+    },
+    {
+      slug: "saldo-en-cartera",
+      titulo: "Saber cuánto hay en cartera",
+      resumen: "El total de cheques en cartera a una fecha, o entre dos fechas.",
+      claves: "saldo cartera total cheques fecha entre fechas cobrar pagar proyectar",
+      pantalla: { href: "/cheques?vista=saldo", nombre: "Saldo en cartera" },
+      para: PARA,
+      secciones: [
+        sec("pasos", "Paso a paso", [
+          pasos(
+            "Entrá a `Cheques` y tocá `Saldo en cartera`.",
+            { x: "Elegí qué querés consultar.", img: { id: "cheques-saldo", alt: "Saldo de cheques en cartera a una fecha", marcas: ["**Empresa, cliente y tipo**: para ver solo una parte.", "**Consultar saldo**: `A una fecha` o `Entre fechas de pago`.", "**Al día**: la fecha que te interesa.", "**Totales**: recibidos y emitidos, con el detalle por empresa."] } },
+          ),
+        ]),
+        sec("que-muestra", "Qué muestra cada opción", [
+          tabla(
+            ["Opción", "Qué cheques suma"],
+            ["A una fecha pasada", "Los que ese día ya habían entrado y todavía no se habían cobrado, pagado ni rechazado."],
+            ["A una fecha futura", "Los que hoy están en cartera, menos los que se cobran o pagan hasta ese día."],
+            ["Entre fechas de pago", "Los que hoy están en cartera y tienen fecha de pago dentro de ese período."],
+          ),
+          dato("Un cheque que ya pasó su fecha de pago y todavía no impactó en el banco sigue contando en cartera, porque no se sabe qué día va a entrar."),
+        ]),
+      ],
+      ver: ["cheques-como-funcionan"],
     },
     {
       slug: "imputar-cheque",
@@ -109,15 +136,47 @@ export const CHEQUES: Categoria = {
           pasos(
             "Buscá el cheque y tocá `Rechazar`.",
             { x: "Completá la fecha y el motivo, y tocá `Confirmar rechazo`.", img: { id: "cheque-rechazar", alt: "Rechazo de un cheque", marcas: ["**Fecha del rechazo**: el día que informó el banco.", "**Motivo**: elegí uno de la lista o escribí otro.", "**Confirmar rechazo**"] } },
-            "El cheque deja de contar en los saldos y proyecciones, y pasa a la vista `Rechazados`.",
+            "El cheque deja de contar en los saldos y proyecciones, y pasa a `Cheques rechazados`, donde se hace su [seguimiento](seguimiento-rechazados).",
           ),
           ojo("No confundas las dos palabras: rechazar un **cheque** es avisar que el banco no lo pagó. Rechazar un **movimiento** es decir que se cargó mal."),
+          dato("Al rechazar un cheque no se manda ningún email."),
         ]),
         sec("ver", "Ver los rechazados", [p("En `Cheques`, tocá la vista `Rechazados`. Podés filtrar por fecha y por tipo."), img("cheques-rechazados", "Vista de cheques rechazados")]),
         sec("deshacer", "Deshacer un rechazo", [p("En la vista `Rechazados`, tocá `Deshacer rechazo`. El cheque vuelve a cartera.")]),
         sec("conciliado", "Si no te deja rechazarlo", [p("Si el cheque ya está conciliado con un extracto, primero tenés que [deshacer esa conciliación](conciliar-lineas#deshacer).")]),
       ],
-      ver: ["cheques-como-funcionan"],
+      ver: ["seguimiento-rechazados", "cheques-como-funcionan"],
+    },
+    {
+      slug: "seguimiento-rechazados",
+      titulo: "Seguimiento de cheques rechazados",
+      resumen: "Anotar qué se hizo con cada cheque rechazado hasta cerrarlo.",
+      claves: "nota de debito interna orden de pago proveedor cobro devolucion endoso notas historial cerrar reabrir",
+      pantalla: { href: "/seguimiento-rechazados", nombre: "Cheques rechazados" },
+      para: PARA,
+      secciones: [
+        sec("lista", "La lista", [
+          p("En el menú, entrá a `Cheques rechazados`. Al abrirla se ven los que **todavía no se cerraron**."),
+          img("seguimiento-lista", "Lista de cheques rechazados", [
+            "**Seguimiento**: `Sin cerrar`, `Cerrados` o `Historial completo`.",
+            "**Más filtros**: empresa, cliente, tipo, fecha de rechazo y buscador.",
+            "**N° de cheque**: tocalo para abrir su seguimiento.",
+          ]),
+        ]),
+        sec("ficha", "La ficha de cada cheque", [
+          img("seguimiento-ficha", "Seguimiento de un cheque rechazado", [
+            "**Datos del seguimiento**: nota de débito interna, pago al proveedor, orden de pago, cobro y devolución física o endoso. Completá los que tengas y tocá `Guardar seguimiento`.",
+            "**A quién se lo entregamos** y cuándo, si el cheque se usó para pagar.",
+            "**Notas**: escribí lo que pasó. Cada una queda con tu nombre, la fecha y la hora, y no se puede borrar.",
+            "**Cerrar seguimiento**: cuando ya no queda nada por hacer.",
+          ]),
+          p("Más abajo están todos los datos del cheque y de su movimiento. Si en el sistema hay un pago hecho con ese mismo cheque, también aparece: cuándo se usó y a quién se le entregó."),
+        ]),
+        sec("cerrar", "Cerrar y reabrir", [
+          p("Un seguimiento cerrado deja de aparecer en la lista de todos los días, pero no se pierde: está en `Cerrados` y en `Historial completo`. Para cambiarle algo, abrilo y tocá `Reabrir seguimiento`."),
+        ]),
+      ],
+      ver: ["cheque-rechazado"],
     },
   ],
 };

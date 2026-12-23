@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LogOut, UserRound } from "lucide-react";
+import { AvisoCriticoHost } from "@/components/aviso-critico";
 import { MenuMovil } from "@/components/menu-movil";
 import { SidebarNav } from "@/components/sidebar-nav";
 import { requireUser } from "@/lib/auth/guards";
@@ -41,11 +42,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       {/* Móvil: barra superior con menú lateral desplegable */}
       <MenuMovil>{contenido}</MenuMovil>
       {/* Escritorio: sidebar fijo */}
-      <aside className="hidden shrink-0 flex-col gap-6 border-r bg-muted/30 p-4 md:sticky md:top-0 md:flex md:h-screen md:w-64 md:overflow-y-auto">
+      <aside className="hidden shrink-0 print:hidden! flex-col gap-6 border-r bg-muted/30 p-4 md:sticky md:top-0 md:flex md:h-screen md:w-64 md:overflow-y-auto">
         <LogoLink className="px-2" />
         {contenido}
       </aside>
       <main className="min-w-0 flex-1 px-4 py-6 md:px-8">{children}</main>
+      <AvisoCriticoHost />
     </div>
   );
 }

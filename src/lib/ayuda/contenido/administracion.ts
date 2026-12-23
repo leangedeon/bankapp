@@ -111,6 +111,7 @@ export const ADMINISTRACION: Categoria = {
             { x: "Completá el código y la descripción, y tocá `Agregar`.", img: { id: "cuentas-contables", alt: "Cuentas contables", marcas: ["**Buscar** por código o descripción.", "**Editar** una existente.", "**Código**: letras, números, punto o guion. No se puede repetir.", "**Descripción**: un nombre claro.", "**Agregar**"] } },
           ),
           consejo("Usá los mismos códigos que el contador: va a ser más fácil comparar."),
+          dato("Solo el administrador puede crear y editar cuentas contables. Los tesoreros las ven y las usan."),
         ]),
         sec("desactivar", "Dejar de usar una", [p("Tocá `Editar`, quitá la marca de `Activa` y guardá. No se borra, pero ya no se puede elegir en movimientos nuevos.")]),
       ],
@@ -228,7 +229,7 @@ export const ADMINISTRACION: Categoria = {
       para: "configuracion.gestionar",
       secciones: [
         sec("correo", "La cuenta que manda los emails", [
-          p("El sistema manda emails para restablecer contraseñas y avisar rechazos. Salen desde la cuenta de Gmail que cargues acá."),
+          p("El sistema solo manda emails para restablecer contraseñas. Salen desde la cuenta de Gmail que cargues acá."),
           pasos(
             "En la cuenta de Google, activá la **verificación en dos pasos**, si no está activada.",
             "Entrá a `myaccount.google.com/apppasswords` y creá una **contraseña de aplicación**. Google muestra 16 letras.",

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { confirmable } from "@/components/aviso-critico";
+import { ClienteCombo, type ClienteOpcion } from "@/components/cliente-field";
 import { FechaInput } from "@/components/fecha-input";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
 import { Selector } from "@/components/selector";
@@ -12,7 +14,7 @@ import { MEDIO_LABEL, MEDIOS_SIN_COMPROBANTE, type MedioPago } from "@/lib/movim
 import { cn } from "@/lib/utils";
 import { guardarLinea, operarLinea } from "../actions";
 
-export type CandidatoVista = { id: number; detalle: string; fecha: string; estado: string; motivo: string };
+export type CandidatoVista = { id: number; faltaRecibo: boolean; detalle: string; fecha: string; estado: string; motivo: string };
 
 /** Cuota de préstamo/leasing sin pagar que puede corresponder a la línea. */
 export type CuotaVista = {
@@ -52,7 +54,7 @@ export type LineaVista = {
   editada: boolean;
   ignorada: boolean;
   nota: string | null;
-  movimiento: { id: number; detalle: string; estado: string; cuota: { id: number; compromisoId: number; vinculada: boolean; texto: string } | null } | null;
+  movimiento: { id: number; faltaRecibo: boolean; recibo: string | null; detalle: string; estado: string; cuota: { id: number; compromisoId: number; vinculada: boolean; texto: string } | null } | null;
   candidatos: CandidatoVista[];
   cuotas: CuotaVista[];
   medioSugerido: MedioPago;
@@ -62,19 +64,21 @@ export type LineaVista = {
 const inputCls =
   "h-7 rounded-md border border-input bg-transparent px-2 text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
-type Modo = "ver" | "corregir" | "vincular" | "crear" | "ignorar" | "eliminar" | `cuota-${number}`;
+type Modo = "ver" | "recibo" | "corregir" | "vincular" | "crear" | "ignorar" | "eliminar" | `cuota-${number}`;
 
 export function LineaFila({
   l,
   extractoId,
   revision,
   contables,
+  clientes,
   seleccion,
 }: {
   l: LineaVista;
   extractoId: number;
   revision: boolean;
   contables: { id: number; label: string }[];
+  clientes: ClienteOpcion[];
   seleccion?: { checked: boolean; onChange: (on: boolean) => void };
 }) {
   const [modo, setModo] = useState<Modo>("ver");
@@ -84,7 +88,7 @@ export function LineaFila({
     if (r.ok) setModo("ver");
     return r;
   };
-  const [stLinea, accionLinea] = useActionState(cerrarSiOk(operarLinea), initialFormState);
+  const [stLinea, accionLinea] = useActionState(cerrarSiOk(confirmable(operarLinea)), initialFormState);
   const [stEdit, accionEdit] = useActionState(cerrarSiOk(guardarLinea), initialFormState);
   const state = stEdit.error || stEdit.message ? stEdit : stLinea;
 
@@ -147,6 +151,7 @@ export function LineaFila({
             <Link href={`/movimientos/${l.movimiento.id}`} className="underline underline-offset-4">
               #{l.movimiento.id} {l.movimiento.detalle}
             </Link>
+            {l.movimiento.recibo && ` · Recibo ${l.movimiento.recibo}`}
             {l.movimiento.estado === "PENDIENTE" && <span className="text-amber-700 dark:text-amber-400"> (pendiente de control)</span>}
             {l.movimiento.cuota && (
               <>
@@ -166,7 +171,7 @@ export function LineaFila({
         )}
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] content-start justify-items-end gap-1.5">
+      <div className="grid grid-cols-[minmax(0,1fr)] content-start justify-items-end gap-1.5 print:hidden">
         {(state.error || (state.ok && modo === "ver")) && <FormMessage state={state} />}
 
         {/* Revisión: corregir la lectura */}
@@ -191,9 +196,20 @@ export function LineaFila({
         )}
 
         {/* Conciliada / ignorada */}
-        {!revision && l.movimiento && (
+        {!revision && l.movimiento && modo === "recibo" && (
+          <ActionForm action={accionLinea} className="flex items-center justify-end gap-1.5">
+            {ocultos}
+            <input name="numeroRecibo" required autoFocus maxLength={30} placeholder="N° de recibo" aria-label="N° de recibo" className={cn(inputCls, "w-32")} />
+            <SubmitButton name="op" value="recibo" pendingText="…" className="h-7 px-2 text-xs">Guardar</SubmitButton>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setModo("ver")}>Cancelar</Button>
+          </ActionForm>
+        )}
+        {!revision && l.movimiento && modo !== "recibo" && (
           <ActionForm action={accionLinea} className="flex gap-1">
             {ocultos}
+            {l.movimiento.faltaRecibo && (
+              <Button type="button" variant="outline" className="h-7 px-2 text-xs" onClick={() => setModo("recibo")}>Cargar recibo</Button>
+            )}
             {l.movimiento.cuota?.vinculada && <input type="hidden" name="cuotaId" value={l.movimiento.cuota.id} />}
             {l.movimiento.cuota?.vinculada && (
               <SubmitButton name="op" value="desvincular_cuota" variant="ghost" pendingText="…" className="h-7 px-2 text-xs">
@@ -240,13 +256,16 @@ export function LineaFila({
             {modo === "ver" && l.candidatos.length > 0 && (
               <div className="grid w-full grid-cols-[minmax(0,1fr)] gap-1">
                 {l.candidatos.slice(0, 3).map((c) => (
-                  <ActionForm key={c.id} action={accionLinea} className="flex items-center justify-end gap-2 text-xs">
+                  <ActionForm key={c.id} action={accionLinea} className="flex flex-wrap items-center justify-end gap-2 text-xs">
                     {ocultos}
                     <input type="hidden" name="movimientoId" value={c.id} />
                     <Tooltip texto={c.motivo} enfocable className="min-w-0 flex-1 truncate text-right text-muted-foreground">
                       #{c.id} {c.detalle} · {c.fecha}
                       {c.estado === "PENDIENTE" && " · en control"}
                     </Tooltip>
+                    {c.faltaRecibo && (
+                      <input name="numeroRecibo" maxLength={30} placeholder="N° recibo" aria-label="N° de recibo (opcional)" className={cn(inputCls, "w-24")} />
+                    )}
                     <SubmitButton name="op" value="vincular" pendingText="…" className="h-7 px-2 text-xs">Vincular</SubmitButton>
                   </ActionForm>
                 ))}
@@ -283,8 +302,8 @@ export function LineaFila({
                   <p className="text-right text-xs">Pago de la {q.texto.replace(/^Cuota/, "cuota")}</p>
                   {q.comprobante === "recibo" ? (
                     <div className="grid grid-cols-2 gap-1.5">
-                      <input name="codigoCliente" required autoFocus inputMode="numeric" placeholder="Cód. cliente" className={inputCls} />
-                      <input name="numeroRecibo" required placeholder="N° recibo" className={inputCls} />
+                      <ClienteCombo clientes={clientes} size="sm" autoFocus placeholder="Cliente…" />
+                      <input name="numeroRecibo" placeholder="N° recibo (opcional)" className={inputCls} />
                     </div>
                   ) : (
                     <input name="numeroOrdenPago" required autoFocus placeholder="N° orden de pago" className={inputCls} />
@@ -325,8 +344,8 @@ export function LineaFila({
                 {!MEDIOS_SIN_COMPROBANTE.includes(medio) &&
                   (l.positivo ? (
                     <div className="grid grid-cols-2 gap-1.5">
-                      <input name="codigoCliente" required inputMode="numeric" placeholder="Cód. cliente" className={inputCls} />
-                      <input name="numeroRecibo" required placeholder="N° recibo" className={inputCls} />
+                      <ClienteCombo clientes={clientes} size="sm" placeholder="Cliente…" />
+                      <input name="numeroRecibo" placeholder="N° recibo (opcional)" className={inputCls} />
                     </div>
                   ) : (
                     <input name="numeroOrdenPago" required placeholder="N° orden de pago" className={inputCls} />

@@ -151,7 +151,7 @@ export async function actualizarImporteDesde(user: SessionUser, compromisoId: nu
 export async function pagarCuota(
   user: SessionUser,
   cuotaId: number,
-  pago: { fecha: Date; importe: string; codigoCliente?: string; numeroRecibo?: string; numeroOrdenPago?: string },
+  pago: { fecha: Date; importe: string; clienteId?: string; numeroRecibo?: string; numeroOrdenPago?: string },
   /** Algo más que debe pasar en la misma transacción (p.ej. conciliar con la línea del extracto). */
   despues?: (tx: Prisma.TransactionClient, movimientoId: number) => Promise<void>,
 ) {
@@ -167,7 +167,7 @@ export async function pagarCuota(
     importe: pago.importe,
     detalle: `${c.descripcion} — cuota ${cuota.numero}/${c.cantidadCuotas}`,
     medioPago: c.medioPago,
-    codigoCliente: pago.codigoCliente,
+    clienteId: pago.clienteId,
     numeroRecibo: pago.numeroRecibo,
     numeroOrdenPago: pago.numeroOrdenPago,
   });

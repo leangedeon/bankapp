@@ -8,20 +8,32 @@
     "h": 653
   },
   "cheque-acciones": {
-    "w": 994,
-    "h": 189
+    "w": 1032,
+    "h": 175
   },
   "cheque-rechazar": {
     "w": 994,
     "h": 225
   },
   "cheques-lista": {
-    "w": 1024,
-    "h": 760
+    "w": 1032,
+    "h": 780
   },
   "cheques-rechazados": {
-    "w": 982,
-    "h": 315
+    "w": 1032,
+    "h": 470
+  },
+  "cheques-saldo": {
+    "w": 1032,
+    "h": 560
+  },
+  "cierre-aviso": {
+    "w": 592,
+    "h": 512
+  },
+  "cierre-fijar": {
+    "w": 478,
+    "h": 473
   },
   "conc-crear": {
     "w": 982,
@@ -44,8 +56,8 @@
     "h": 820
   },
   "conc-lista": {
-    "w": 983,
-    "h": 517
+    "w": 1032,
+    "h": 806
   },
   "conc-lote": {
     "w": 986,
@@ -79,6 +91,10 @@
     "w": 1024,
     "h": 640
   },
+  "exportar": {
+    "w": 1032,
+    "h": 290
+  },
   "inicio-gestion": {
     "w": 984,
     "h": 636
@@ -95,13 +111,17 @@
     "w": 808,
     "h": 316
   },
+  "mov-cliente": {
+    "w": 620,
+    "h": 170
+  },
   "mov-error": {
     "w": 792,
     "h": 430
   },
   "mov-ficha": {
-    "w": 1024,
-    "h": 900
+    "w": 1032,
+    "h": 860
   },
   "mov-guardado": {
     "w": 563,
@@ -178,6 +198,14 @@
   "saldo-proyectado-detalle": {
     "w": 984,
     "h": 470
+  },
+  "seguimiento-ficha": {
+    "w": 1032,
+    "h": 560
+  },
+  "seguimiento-lista": {
+    "w": 1032,
+    "h": 616
   },
   "sociedad-detalle": {
     "w": 983,

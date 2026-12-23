@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CheckField } from "@/components/form";
 import { FiltrosAuto } from "@/components/filtros-form";
 import { Buscador } from "@/components/buscador";
 import { Plus } from "lucide-react";
@@ -12,13 +13,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tooltip } from "@/components/ui/tooltip";
 import { requirePermiso } from "@/lib/auth/guards";
 import { opcionesCuentas } from "@/lib/access";
+import { claveCliente } from "@/lib/clientes-clave";
 import { db } from "@/lib/db";
 import { fmtFecha, fmtImporte } from "@/lib/format";
-import { MEDIO_LABEL, nombreDia } from "@/lib/movimientos/labels";
+import { MEDIO_LABEL, MEDIOS_SIN_COMPROBANTE, nombreDia, textoCliente } from "@/lib/movimientos/labels";
 import { whereAcceso } from "@/lib/movimientos/service";
 import type { Prisma } from "@/generated/prisma/client";
 
 const POR_PAGINA = 50;
+const MAX_EXPORTAR = 20_000;
 const str = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
 const iso = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -33,8 +36,10 @@ export default async function MovimientosPage({ searchParams }: PageProps<"/movi
     contable: str(sp.contable),
     desde: str(sp.desde),
     hasta: str(sp.hasta),
+    sinRecibo: str(sp.sinRecibo) === "on" ? "on" : "",
     q: str(sp.q).trim(),
   };
+  const exportar = str(sp.exportar) === "1"; // PDF y Excel: todas las filas del filtro
   const pagina = Math.max(1, Number(str(sp.pagina)) || 1);
 
   const where: Prisma.MovimientoWhereInput = {
@@ -44,6 +49,7 @@ export default async function MovimientosPage({ searchParams }: PageProps<"/movi
       f.tipo === "INGRESO" || f.tipo === "EGRESO" ? { tipo: f.tipo } : {},
       f.estado === "PENDIENTE" || f.estado === "APROBADO" || f.estado === "RECHAZADO" ? { estadoControl: f.estado } : {},
       f.medio in MEDIO_LABEL ? { medioPago: f.medio as keyof typeof MEDIO_LABEL } : {},
+      f.sinRecibo ? { tipo: "INGRESO", numeroRecibo: null, medioPago: { notIn: MEDIOS_SIN_COMPROBANTE }, estadoControl: { not: "RECHAZADO" } } : {},
       f.contable ? { cuentaContableId: Number(f.contable) || -1 } : {},
       iso.test(f.desde) ? { fecha: { gte: new Date(`${f.desde}T00:00:00Z`) } } : {},
       iso.test(f.hasta) ? { fecha: { lte: new Date(`${f.hasta}T00:00:00Z`) } } : {},
@@ -54,6 +60,8 @@ export default async function MovimientosPage({ searchParams }: PageProps<"/movi
               { detalleOriginal: { contains: f.q, mode: "insensitive" } },
               { numeroCheque: { contains: f.q } },
               { numeroRecibo: { contains: f.q } },
+              { cliente: { nombre: { contains: f.q, mode: "insensitive" } } },
+              { cliente: { clave: { contains: claveCliente(f.q) || f.q } } },
               { numeroOrdenPago: { contains: f.q } },
               { observaciones: { contains: f.q, mode: "insensitive" } },
               ...(/^\d{1,9}$/.test(f.q) ? [{ codigoCliente: Number(f.q) }, { id: Number(f.q) }] : []),
@@ -69,11 +77,12 @@ export default async function MovimientosPage({ searchParams }: PageProps<"/movi
     db.movimiento.findMany({
       where,
       orderBy: [{ fecha: "desc" }, { id: "desc" }],
-      skip: (pagina - 1) * POR_PAGINA,
-      take: POR_PAGINA,
+      skip: exportar ? 0 : (pagina - 1) * POR_PAGINA,
+      take: exportar ? MAX_EXPORTAR : POR_PAGINA,
       include: {
         cuentaMoneda: { include: { cuentaBancaria: { include: { sociedad: { select: { nombre: true } } } } } },
         cuentaContable: { select: { codigo: true, descripcion: true } },
+        cliente: { select: { nombre: true } },
       },
     }),
     db.movimiento.count({ where }),
@@ -152,11 +161,12 @@ export default async function MovimientosPage({ searchParams }: PageProps<"/movi
           <Label htmlFor="hasta">Hasta</Label>
           <FechaInput id="hasta" name="hasta" defaultValue={f.hasta} />
         </div>
-        <div className="grid gap-1.5 sm:col-span-2 xl:col-span-6">
+        <div className="grid gap-1.5 sm:col-span-2 xl:col-span-5">
           <Label htmlFor="q">Buscar</Label>
-          <Buscador id="q" defaultValue={f.q} placeholder="Detalle, N° de cheque, recibo, orden de pago, código de cliente…" />
+          <Buscador id="q" defaultValue={f.q} placeholder="Detalle, N° de cheque, recibo, orden de pago, cliente…" />
         </div>
-        <div className="flex items-center gap-3 xl:col-span-2">
+        <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1 sm:col-span-2 xl:col-span-3">
+          <CheckField key={f.sinRecibo} label="Ingresos sin N° de recibo" name="sinRecibo" defaultChecked={!!f.sinRecibo} />
           <Link href="/movimientos" className="text-sm text-muted-foreground underline-offset-4 hover:underline">Limpiar filtros</Link>
         </div>
       </FiltrosAuto>
@@ -219,7 +229,7 @@ export default async function MovimientosPage({ searchParams }: PageProps<"/movi
                     <div className="text-xs text-muted-foreground xl:hidden">{cb.sociedad.nombre} · {cb.banco} {cb.numero}</div>
                     <div className="text-xs text-muted-foreground">
                       {m.tipo === "INGRESO"
-                        ? [m.codigoCliente != null && `Cliente ${m.codigoCliente}`, m.numeroRecibo && `Recibo ${m.numeroRecibo}`].filter(Boolean).join(" · ")
+                        ? [textoCliente(m), m.numeroRecibo && `Recibo ${m.numeroRecibo}`].filter(Boolean).join(" · ")
                         : m.numeroOrdenPago && `OP ${m.numeroOrdenPago}`}
                     </div>
                   </TableCell>
@@ -247,7 +257,7 @@ export default async function MovimientosPage({ searchParams }: PageProps<"/movi
         </Table>
       </div>
 
-      <div className="mt-3 flex items-center justify-between text-sm text-muted-foreground">
+      <div data-no-exportar className="mt-3 flex items-center justify-between text-sm text-muted-foreground">
         <span>{total} movimiento(s)</span>
         <span className="flex items-center gap-3">
           {pagina > 1 && <Link href={qs(pagina - 1)} className="underline-offset-4 hover:underline">← Anterior</Link>}

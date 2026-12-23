@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { confirmable } from "@/components/aviso-critico";
 import { FechaInput } from "@/components/fecha-input";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
 import { TextoSugerencias } from "@/components/texto-sugerencias";
@@ -42,7 +43,7 @@ export function ChequeAcciones({
   fechaMinima?: string;
   layout?: "fila" | "bloque";
 }) {
-  const [state, action] = useActionState(operarCheque, initialFormState);
+  const [state, action] = useActionState(confirmable(operarCheque), initialFormState);
   const [rechazando, setRechazando] = useState(false);
   const fila = layout === "fila";
 

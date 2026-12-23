@@ -52,6 +52,14 @@ export const ACCION_LABEL: Record<string, string> = {
   "conciliacion.ignorar": "Se ignoró una línea del extracto",
   "conciliacion.dejar_de_ignorar": "Se reactivó una línea del extracto",
   "conciliacion.eliminar_lineas": "Se eliminaron líneas ignoradas de un extracto",
+  "cliente.crear": "Se creó un cliente",
+  "cierre.fijar": "Se fijó la fecha de cierre de una cuenta",
+  "cierre.quitar": "Se quitó la fecha de cierre de una cuenta",
+  "cierre.modificar_periodo": "⚠ Se modificó un período ya cerrado",
+  "seguimiento.editar": "Se actualizó el seguimiento de un cheque rechazado",
+  "seguimiento.nota": "Se agregó una nota a un cheque rechazado",
+  "seguimiento.cerrar": "Se cerró el seguimiento de un cheque rechazado",
+  "seguimiento.reabrir": "Se reabrió el seguimiento de un cheque rechazado",
   "configuracion.editar": "Se modificó la configuración",
   "backup.solicitar": "Se pidió un backup manual",
   "backup.descargar": "Se descargó un backup",
@@ -68,6 +76,8 @@ const ENTIDAD_LABEL: Record<string, string> = {
   cuenta_contable: "Cuenta contable",
   compromiso: "Préstamo / leasing",
   extracto: "Extracto",
+  cliente: "Cliente",
+  cheque_rechazado: "Cheque rechazado",
 };
 
 const CAMPOS_EXTRA: Record<string, string> = {
@@ -94,6 +104,13 @@ const CAMPOS_EXTRA: Record<string, string> = {
   servidorSmtp: "servidor SMTP",
   puertoSmtp: "puerto SMTP",
   remitente: "remitente",
+  entregadoA: "a quién se entregó",
+  fechaEntrega: "fecha de entrega",
+  notaDebitoNumero: "N° de nota de débito interna",
+  notaDebitoFecha: "fecha de nota de débito interna",
+  fechaPagoProveedor: "fecha de pago al proveedor",
+  fechaCobro: "fecha de cobro",
+  fechaDevolucion: "fecha de devolución física / endoso",
 };
 
 export function entidadTexto(entidad: string | null, id: string | null) {
@@ -110,12 +127,15 @@ export function entidadHref(entidad: string | null, id: string | null) {
     sociedad: `/sociedades/${id}`,
     compromiso: `/compromisos/${id}`,
     extracto: `/conciliacion/${id}`,
+    cheque_rechazado: `/seguimiento-rechazados/${id}`,
   };
   return rutas[entidad] ?? null;
 }
 
 const esCambio = (v: unknown): v is { antes: unknown; despues: unknown } =>
   typeof v === "object" && v !== null && "antes" in v && "despues" in v;
+
+const fechaCorta = (iso: string | null) => (iso ?? "").split("-").reverse().join("/");
 
 const nombreCampo = (k: string) => (CAMPO_LABEL[k] ?? CAMPOS_EXTRA[k] ?? k).toLowerCase();
 
@@ -149,6 +169,19 @@ export function describirAuditoria(accion: string, detalle: unknown): { titulo: 
       extra = s("motivo") ?? (esCambio(d.chequeMotivo) ? String(d.chequeMotivo.despues) : null);
       if (extra) extra = `Motivo: ${extra}`;
       break;
+    case "cierre.fijar":
+      extra = [d.hasta && `Cerrada hasta el ${fechaCorta(s("hasta"))}`, d.antes && `antes, hasta el ${fechaCorta(s("antes"))}`].filter(Boolean).join(" · ");
+      break;
+    case "cierre.quitar":
+      extra = d.antes ? `Estaba cerrada hasta el ${fechaCorta(s("antes"))}` : null;
+      break;
+    case "cierre.modificar_periodo":
+      extra = `Cerrado hasta el ${fechaCorta(s("fechaCierre"))}${Array.isArray(d.fechas) ? ` · Fechas afectadas: ${(d.fechas as string[]).map(fechaCorta).join(", ")}` : ""}`;
+      break;
+    case "seguimiento.nota":
+      extra = s("nota");
+      break;
+    case "cliente.crear":
     case "usuario.crear":
     case "sociedad.crear":
       extra = s("nombre");

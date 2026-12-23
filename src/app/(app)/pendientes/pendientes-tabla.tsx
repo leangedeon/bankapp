@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { confirmable } from "@/components/aviso-critico";
+import { TablaExportable } from "@/components/exportar";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
 import { initialFormState } from "@/lib/forms";
 import { cn } from "@/lib/utils";
@@ -25,7 +27,7 @@ export type FilaPendiente = {
 
 export function PendientesTabla({ filas }: { filas: FilaPendiente[] }) {
   const [seleccion, setSel] = useState<Set<number>>(new Set());
-  const [state, action] = useActionState(aprobar, initialFormState);
+  const [state, action] = useActionState(confirmable(aprobar), initialFormState);
   const seleccionables = filas.map((f) => f.id);
   // Solo cuentan los seleccionados que siguen pendientes (los aprobados desaparecen de `filas`).
   const sel = new Set(seleccionables.filter((id) => seleccion.has(id)));
@@ -49,7 +51,7 @@ export function PendientesTabla({ filas }: { filas: FilaPendiente[] }) {
       <FormMessage state={state} />
       <ActionForm
         action={action}
-        className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/30 px-4 py-2.5"
+        className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/30 px-4 py-2.5 print:hidden"
       >
         {[...sel].map((id) => (
           <input key={id} type="hidden" name="id" value={id} />
@@ -88,7 +90,14 @@ export function PendientesTabla({ filas }: { filas: FilaPendiente[] }) {
         )}
       </ActionForm>
 
-      <ul className="grid gap-3">
+      <TablaExportable
+        columnas={[
+          { label: "#" }, { label: "Fecha" }, { label: "Cuenta" }, { label: "Detalle" }, { label: "Medio" }, { label: "Cta. contable" },
+          { label: "Comprobante" }, { label: "Cargado por" }, { label: "Observaciones" }, { label: "Importe", derecha: true },
+        ]}
+        filas={filas.map((f) => [String(f.id), f.fecha, f.cuenta, f.detalle, f.medio, f.contable, f.comprobante, f.cargadoPor, f.observaciones ?? "", f.importe])}
+      />
+      <ul data-no-exportar className="grid gap-3">
         {filas.map((f) => (
           <li
             key={f.id}
@@ -169,7 +178,7 @@ export function PendientesTabla({ filas }: { filas: FilaPendiente[] }) {
                 )}
               </dl>
             </div>
-            <div className="col-span-2 lg:col-span-1 lg:border-l lg:pl-4">
+            <div className="col-span-2 print:hidden lg:col-span-1 lg:border-l lg:pl-4">
               <ControlActions id={f.id} compacto />
             </div>
           </li>

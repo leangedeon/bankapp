@@ -1,22 +1,29 @@
 import Link from "next/link";
+import { FiltrosAuto } from "@/components/filtros-form";
 import { PageHeader } from "@/components/page-header";
+import { Selector } from "@/components/selector";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requirePermiso } from "@/lib/auth/guards";
 import { arbolEstructura, cuentasMonedaPermitidas } from "@/lib/access";
+import { cuentasConCierre } from "@/lib/cierre";
 import { db } from "@/lib/db";
 import { whereExtractoAcceso } from "@/lib/extractos/service";
-import { fmtFecha, fmtFechaHora } from "@/lib/format";
+import { fmtFecha, fmtFechaHora, toInputDate } from "@/lib/format";
+import { FechaCierre } from "./fecha-cierre";
 import { ImportarForm } from "./importar-form";
 
-export default async function ConciliacionPage() {
+export default async function ConciliacionPage({ searchParams }: PageProps<"/conciliacion">) {
   const user = await requirePermiso("movimientos.gestionar");
-  const [arbol, extractos] = await Promise.all([
+  const sp = await searchParams;
+  const sociedad = Number(typeof sp.sociedad === "string" ? sp.sociedad : "") || null;
+  const [arbol, conCierre, extractos] = await Promise.all([
     arbolEstructura(await cuentasMonedaPermitidas(user), true),
+    cuentasConCierre(user),
     db.extracto.findMany({
-      where: await whereExtractoAcceso(user),
+      where: { AND: [await whereExtractoAcceso(user), sociedad ? { cuentaMoneda: { cuentaBancaria: { sociedadId: sociedad } } } : {}] },
       orderBy: [{ desde: "desc" }, { id: "desc" }],
-      take: 100,
+      take: typeof sp.exportar === "string" ? undefined : 100,
       select: {
         id: true,
         banco: true,
@@ -37,11 +44,29 @@ export default async function ConciliacionPage() {
   return (
     <>
       <PageHeader titulo="Conciliación bancaria" descripcion="Importá el extracto del banco y cruzalo contra el maestro de movimientos." />
-      <div className="mb-8 max-w-3xl">
+      <div className="mb-8 grid items-start gap-4 xl:grid-cols-2 print:hidden">
         <ImportarForm cuentas={cuentas} />
+        <FechaCierre
+          cuentas={conCierre.map((c) => ({
+            id: c.id,
+            label: `${c.cuentaBancaria.sociedad.nombre} · ${c.cuentaBancaria.banco} ${c.cuentaBancaria.numero} · ${c.moneda}`,
+            cierre: toInputDate(c.fechaCierre),
+            detalle: c.fechaCierre ? `Cerrada hasta el ${fmtFecha(c.fechaCierre)}${c.cierrePor ? ` por ${c.cierrePor.nombre}` : ""}` : "Sin fecha de cierre",
+          }))}
+        />
       </div>
 
-      <h2 className="mb-3 font-medium">Extractos importados</h2>
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <h2 className="font-medium">Extractos importados</h2>
+        <FiltrosAuto className="flex items-center gap-2 text-sm">
+          <label htmlFor="sociedad" className="text-muted-foreground">Empresa</label>
+          <Selector
+            id="sociedad" name="sociedad" defaultValue={sociedad ?? ""}
+            vacio="Todas"
+            opciones={arbol.map((s) => ({ id: s.id, label: s.nombre }))}
+          />
+        </FiltrosAuto>
+      </div>
       <div className="overflow-x-auto rounded-lg border">
         <Table>
           <TableHeader>
@@ -55,7 +80,7 @@ export default async function ConciliacionPage() {
           <TableBody>
             {extractos.length === 0 && (
               <TableRow>
-                <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">Todavía no se importó ningún extracto.</TableCell>
+                <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">{sociedad ? "Esta empresa no tiene extractos importados." : "Todavía no se importó ningún extracto."}</TableCell>
               </TableRow>
             )}
             {extractos.map((e) => {
